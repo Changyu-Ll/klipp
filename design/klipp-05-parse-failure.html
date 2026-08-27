@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="Ta7eyBbH9FXa0lgJ06UNaM">
+<head data-page-node-id="jYKuQzxBAusYEy3GeOwXes">
+<meta charset="UTF-8" data-page-node-id="byFX84TcsPXskCWw8k03Er">
+<meta name="viewport" content="width=device-width, initial-scale=1" data-page-node-id="FGFkEYHFTg2c8xqpHKVuX4">
+<title>Klipp · 解析失败与重试</title>
+<link rel="stylesheet" href="klipp-design-tokens.css" data-page-node-id="7MtXAS5jv1zYs1jFleGO5o">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg-canvas); font-family: var(--font-family-utility); color: var(--color-fg-body); }
+a { color: inherit; text-decoration: none; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+.topbar { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-3); height: 52px; padding-inline: var(--space-6); background: var(--color-bg-panel); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.topbar__back { display: inline-flex; align-items: center; gap: 5px; font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+.topbar__back:hover { color: var(--color-fg-primary); }
+.topbar__spacer { flex: 1; }
+.topbar__crumb { font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+
+.wrap { max-width: 960px; margin-inline: auto; padding: var(--space-8) var(--space-6) var(--space-12); }
+
+.hd { padding-block-end: var(--space-4); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.hd__eyebrow { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); }
+.hd__title { margin: 0; font-family: var(--font-family-editorial); font-size: var(--type-r-h1-size); font-weight: var(--type-r-h1-weight); line-height: var(--type-r-h1-lh); letter-spacing: var(--type-r-h1-ls); color: var(--color-fg-primary); }
+.hd__sub { margin: var(--space-2) 0 0; max-width: 680px; font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-secondary); }
+
+/* ---- 失败卡片 ---------------------------------------------------------- */
+.fc { margin-block-start: var(--space-6); background: var(--color-bg-panel); border: var(--border-hairline) solid var(--color-state-error-border); border-radius: var(--radius-panel); overflow: hidden; }
+.fc__head { display: grid; grid-template-columns: 20px 1fr auto; gap: var(--space-3); align-items: start; padding: var(--space-4); background: var(--color-state-error-bleed); border-block-end: var(--border-hairline) solid var(--color-state-error-border); }
+.fc__fav { width: 20px; height: 20px; margin-block-start: 2px; display: grid; place-items: center; border-radius: 3px; background: var(--color-bg-panel); border: var(--border-hairline) solid var(--color-border-subtle); font-family: var(--font-family-mono); font-size: 10px; font-weight: 600; color: var(--color-fg-secondary); }
+.fc__body { min-width: 0; }
+.fc__src { display: flex; align-items: center; gap: var(--space-2); margin-block-end: 5px; }
+.fc__t { display: block; font-family: var(--font-family-editorial); font-size: var(--type-r-h3-size); font-weight: var(--type-r-h3-weight); line-height: 1.45; color: var(--color-fg-primary); }
+.fc__reason { margin: var(--space-2) 0 0; font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-state-error-text); max-width: var(--measure-panel); }
+
+/* 字段对照：成功 vs 失败同屏 */
+.fields { display: grid; grid-template-columns: 1fr 1px 1fr; }
+.fields__vline { background: var(--color-border-subtle); }
+.fields__col { padding: var(--space-4); }
+.fields__head { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-3); }
+.frow { display: grid; grid-template-columns: 46px 78px 1fr; gap: var(--space-2); align-items: baseline; padding-block: 5px; font-size: var(--type-l-summary-size); line-height: var(--type-l-summary-lh); }
+.frow__mark { font-family: var(--font-family-mono); font-size: 9.5px; letter-spacing: 0.04em; text-transform: uppercase; }
+.frow__mark--ok { color: var(--color-state-enrich-fg); }
+/* 用 muted(5.08:1 AA) 而非 disabled(2.16:1)：失败字段的说明必须可读，
+   成败区分靠「缺失」标记与列结构表达，不靠压低对比度。 */
+.frow__mark--no { color: var(--color-fg-muted); }
+.frow__k { color: var(--color-fg-muted); font-size: var(--type-l-meta-size); }
+.frow__v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 分步骤状态与独立重试 */
+.steps { border-block-start: var(--border-hairline) solid var(--color-border-subtle); }
+.steps__head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-bg-subtle); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.steps__spacer { flex: 1; }
+.step { display: grid; grid-template-columns: 20px 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.step:last-child { border-block-end: 0; }
+.step__n { font-family: var(--font-family-mono); font-size: 10px; font-variant-numeric: tabular-nums; color: var(--color-fg-silent); }
+.step__body { min-width: 0; }
+.step__name { display: block; font-size: var(--type-l-summary-size); color: var(--color-fg-primary); }
+.step__note { font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+.step__acts { display: flex; align-items: center; gap: var(--space-2); }
+
+/* 手工粘贴正文兜底 */
+.manual { margin-block-start: var(--space-6); background: var(--color-bg-panel); border: var(--border-hairline) solid var(--color-border-interactive); border-radius: var(--radius-panel); overflow: hidden; }
+.manual__head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-bg-subtle); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.manual__spacer { flex: 1; }
+.manual__body { padding: var(--space-4); }
+.manual__note { margin: 0 0 var(--space-3); font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-secondary); max-width: var(--measure-panel); }
+.ta { width: 100%; min-height: 132px; padding: var(--space-3); background: var(--color-bg-panel); border: var(--border-hairline) solid var(--color-border-interactive); border-radius: var(--radius-input); font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-body); resize: vertical; }
+.ta::placeholder { color: var(--color-fg-muted); }
+.manual__acts { display: flex; align-items: center; gap: var(--space-3); margin-block-start: var(--space-3); }
+.manual__acts-spacer { flex: 1; }
+.manual__hint { font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+
+.sec__head { display: flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-8); padding-block-end: var(--space-3); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.sec__spacer { flex: 1; }
+
+/* ---- 窄屏降级（≤1280px）------------------------------------------------
+   字段对照的价值在于「已保留 vs 缺失」同屏可比。左右并列在窄屏会把
+   frow 的三列网格挤到折行，反而看不出对照关系。
+   改上下堆叠：仍在同一屏内，纵向相邻比横向挤压更易读。
+   ---------------------------------------------------------------------- */
+@media (max-width: 1280px) {
+  .fields { grid-template-columns: 1fr; }
+  .fields__vline { height: 1px; }
+}
+</style>
+</head>
+<body data-page-node-id="Pa0ObTjCTej1o2Bq1RRiQV">
+
+<header class="topbar" data-page-node-id="jYZ2tx0XAYgtRFcDbWCfdV">
+  <a class="topbar__back" href="klipp-01-workbench.html" data-page-node-id="YLDOlR1D6jPTBwFyCvJC00">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="isZEDD425FK65U5iY6cgCL"><path d="M15 6l-6 6 6 6" data-page-node-id="jQbfBM0G1BF1VaSBnV53gM"/></svg>
+    返回工作台
+  </a>
+  <span class="topbar__crumb" data-page-node-id="Tdh0D3jJ4b6xdw5PhgEhlO">收件箱 / 解析失败</span>
+  <div class="topbar__spacer" data-page-node-id="8DRZFlBjC0OraS0DfoJCHu"></div>
+  <span class="u-meta" data-page-node-id="8TzyekuJoYqHlYGsZYOpKg">失败 <span class="klipp-num" data-page-node-id="Hm9rpRLgEU11hVHxq5fcYx">2</span> 张 · 均可重试</span>
+</header>
+
+<div class="wrap" data-page-node-id="3QsRmbHTSkF3Fuhpp6ZiUP">
+
+  <div class="hd" data-page-node-id="BZba8mSc3jUIQVfnJDxVbF">
+    <div class="hd__eyebrow" data-page-node-id="DRo3LhVo6mEh2g7ocEskpy">
+      <span class="chip chip--error" data-page-node-id="nM1Lot5ENHOmA4hrBEGevo">解析失败</span>
+      <span class="klipp-label" data-page-node-id="zxMYUCyv7lAjiHapqRbH0M">已成功的步骤不受影响</span>
+    </div>
+    <h1 class="hd__title" data-page-node-id="5GgQGyKAQMxHXc7kIxsd1z">这些卡片部分保存成功</h1>
+    <p class="hd__sub" data-page-node-id="29LaVQCOL0udBEGnuSMG3i">每个处理步骤有独立状态，因此失败不会连带丢弃已经拿到的数据。下面两张卡片的 URL、标题、站点与抓取时间都已保存，只有正文相关的步骤失败——可单独重试，也可手工粘贴正文继续走完 AI 流程。</p>
+  </div>
+
+  <!-- ============ 失败 1：需登录 / 付费墙 ============ -->
+  <article class="fc" data-page-node-id="POiL1dWhsgveHk5eGEogL4">
+    <div class="fc__head" data-page-node-id="E3FCGwYMEZHvTcI1EDSyjR">
+      <div class="fc__fav" data-page-node-id="aW0qEFr2WI890xqiG0Sb6d">R</div>
+      <div class="fc__body" data-page-node-id="YnwGoAwLgi7XBVoZ3uQoZh">
+        <div class="fc__src" data-page-node-id="MOGlHJ6p9BcifAFSq1nMkX">
+          <span class="u-meta" data-page-node-id="IJFmxdHW2Lum3aMenaxX5r">research.example-sec.com</span>
+          <span class="u-meta" data-page-node-id="CI23CBC7qYLpEGgS8eREHP">·</span>
+          <span class="u-meta" data-page-node-id="USV6HIFpcrFdZfYglqgSJY">抓取于 今日 14:56</span>
+        </div>
+        <span class="fc__t" data-page-node-id="TxVSNdfVgptxMZ4PuwSYcx">2026 上半年 AI 算力产业链跟踪</span>
+        <p class="fc__reason" data-page-node-id="ocOEKIbzvVI7IQmzxmRFp6">页面返回登录墙：正文区被替换为订阅提示，未获取到可用内容。系统不会尝试绕过登录或付费墙限制。</p>
+      </div>
+      <span class="chip chip--error" data-page-node-id="kP10w6L6Gi9lSBIqmmkpG0">需登录</span>
+    </div>
+
+    <!-- 字段对照 -->
+    <div class="fields" data-page-node-id="8OuTU9MWRQH78S1Nwhpw0z">
+      <div class="fields__col" data-page-node-id="asPq9GAu38ypoOuyUL07ZZ">
+        <div class="fields__head" data-page-node-id="Y9UenAveEpDukRpxYu0EuR">
+          <span class="klipp-label" style="color:var(--color-state-enrich-fg)" data-page-node-id="kHgnKugixybFBPDC78L5FZ">已保留的字段</span>
+          <span class="u-meta" data-page-node-id="3HCArsrVXUukj3UYB7DPC3">4 项</span>
+        </div>
+        <div class="frow" data-page-node-id="CGVt8oUE8TAKDzV5HNXE8X"><span class="frow__mark frow__mark--ok" data-page-node-id="PQe3TtLh27kGiAdRbtTO4E">保留</span><span class="frow__k" data-page-node-id="NxMHvV90xXne1l0KT2K1el">原始 URL</span><span class="frow__v field--kept" data-page-node-id="mfpUSEmbLk1KBNMHJqL7ui">research.example-sec.com/report/2026h1</span></div>
+        <div class="frow" data-page-node-id="16PpG3vekedFvyvIk9aS7c"><span class="frow__mark frow__mark--ok" data-page-node-id="iwIihispHlsfGwfx3ckeup">保留</span><span class="frow__k" data-page-node-id="SByDCBOO7NxMeo3EqVcHrV">标题</span><span class="frow__v field--kept" data-page-node-id="vspyumYlyoOK27lo716g9Q">2026 上半年 AI 算力产业链跟踪</span></div>
+        <div class="frow" data-page-node-id="LAwvVA13Ps9HSUFqxUcJBB"><span class="frow__mark frow__mark--ok" data-page-node-id="MQUc94bF6LUFo3KAClJDQ2">保留</span><span class="frow__k" data-page-node-id="Hhsb7AsA3DiRDuWKhzDicL">站点</span><span class="frow__v field--kept" data-page-node-id="pFP3THIMNFvHCWrGxP8HpP">research.example-sec.com</span></div>
+        <div class="frow" data-page-node-id="aujgiGXjIk1Ea38RS0fGVl"><span class="frow__mark frow__mark--ok" data-page-node-id="xLmnZtorIlVb5CD67k0DsH">保留</span><span class="frow__k" data-page-node-id="3UXp3DO03FO5TumDTvfVTh">抓取时间</span><span class="frow__v field--kept klipp-num" data-page-node-id="fow3mb6LwEhChvMBfO4cNa">今日 14:56:22</span></div>
+      </div>
+
+      <div class="fields__vline" role="presentation" data-page-node-id="DcH2m0zqAUAkTaQSBLOKpg"></div>
+
+      <div class="fields__col" data-page-node-id="Du6JBqBxjRcok6Fw4nX7GA">
+        <div class="fields__head" data-page-node-id="W3ydEuEm8HFpm27PWA2EGv">
+          <span class="klipp-label" data-page-node-id="HVhp18Bay0athwDXdYHFy2">未获取的字段</span>
+          <span class="u-meta" data-page-node-id="6mc9D36Fdlsrb5kaCj25gK">4 项</span>
+        </div>
+        <div class="frow" data-page-node-id="cxMPh5wqsYWrOgxb1UVm5p"><span class="frow__mark frow__mark--no" data-page-node-id="OTQT39XdKnWcRac0rHe8hi">缺失</span><span class="frow__k" data-page-node-id="nqMQboiT9p2O04qzZbPLTe">正文</span><span class="frow__v field--lost" data-page-node-id="Rht7fGfLXuKHAlWpfoGMUS">被登录墙拦截</span></div>
+        <div class="frow" data-page-node-id="u8NS3WlvTbpijS4g1Ru8pX"><span class="frow__mark frow__mark--no" data-page-node-id="qvYiShFiBPsZbGi7kRa3iv">缺失</span><span class="frow__k" data-page-node-id="jetADGdxUyQKfvjFjdzH2h">摘要</span><span class="frow__v field--lost" data-page-node-id="YbFKiP1sgQpi7gnvbiXHIE">依赖正文，未执行</span></div>
+        <div class="frow" data-page-node-id="dLTHG65UOPJGQIuwwerJkR"><span class="frow__mark frow__mark--no" data-page-node-id="lVGtQxF85nFg0rnmWvHlfn">缺失</span><span class="frow__k" data-page-node-id="0hQagwGLyKRueppctZuHAz">三类标签</span><span class="frow__v field--lost" data-page-node-id="Pd5isDLZbE3qIEnKQSFeUC">依赖正文，未执行</span></div>
+        <div class="frow" data-page-node-id="c1erko9WFM2e47QqFOIHA8"><span class="frow__mark frow__mark--no" data-page-node-id="uZUNAqaWroGfufzszLaxXD">缺失</span><span class="frow__k" data-page-node-id="xPEN8iSDQc28Uj0SdR3LM1">知识库入库</span><span class="frow__v field--lost" data-page-node-id="G655wwzo6Wx4kqB9RiRfwH">依赖摘要，未执行</span></div>
+      </div>
+    </div>
+
+    <!-- 分步骤状态 + 独立重试 -->
+    <div class="steps" data-page-node-id="Hdfj9RLzeoOqfqEE4zfOYW">
+      <div class="steps__head" data-page-node-id="bRseI0G2hwHQUmAAboARf5">
+        <span class="klipp-label" data-page-node-id="VKxpkFQfwE1BBJyLo3ctHV">处理步骤</span>
+        <div class="steps__spacer" data-page-node-id="7Es2Rcs1QqSgK02UmaSZIA"></div>
+        <span class="u-meta" data-page-node-id="fsr11XG6WUfx1wgWsByNHS">每步状态独立，可单独重试</span>
+      </div>
+
+      <div class="step" data-page-node-id="AWgQIImsaJRP2INTtPrk3J">
+        <span class="step__n" data-page-node-id="XxlHyw52m9coCjNTABcEnt">01</span>
+        <div class="step__body" data-page-node-id="rrFMsyIZJy0JCJ31KPhsHF">
+          <span class="step__name" data-page-node-id="e3RVsntpPRyKnysDgSfuwm">元数据抓取</span>
+          <span class="step__note" data-page-node-id="wRgW3UXayKAEckx5PoGiY3">HTTP 200 · 耗时 412ms</span>
+        </div>
+        <div class="step__acts" data-page-node-id="EcTs0hP0qTsBKmwKKAq5Zp"><span class="chip chip--enrich" data-page-node-id="RS1CpF47HesmxNdHO6RFB2">已完成</span></div>
+      </div>
+
+      <div class="step" data-page-node-id="XjUvfYGweVLHQNwGcxHwZA">
+        <span class="step__n" data-page-node-id="WJ8juipmBEgZpwFPLfctOL">02</span>
+        <div class="step__body" data-page-node-id="CCkwUMwL5g3bCS6e4bWW74">
+          <span class="step__name" data-page-node-id="ne9xtu8gCoyLg7tjUNIjfP">正文解析</span>
+          <span class="step__note" data-page-node-id="6Tyn8vYjwFKZouzpEKxInK">错误码 PARSE_LOGIN_REQUIRED · 已用无头浏览器重试 1 次</span>
+        </div>
+        <div class="step__acts" data-page-node-id="lqtx9ndo45fNcFuJmlMq1J">
+          <span class="chip chip--error" data-page-node-id="B2afbGfE12SoZFef0sb80t">失败</span>
+          <button class="btn btn--secondary btn--sm" type="button" data-page-node-id="4c8Y0sFdqn593dPSeA5JDU">重试</button>
+        </div>
+      </div>
+
+      <div class="step" data-page-node-id="7F6uJUK1UWEEFYgUiBbR8T">
+        <span class="step__n" data-page-node-id="skquRgDgd32efO1kslMqep">03</span>
+        <div class="step__body" data-page-node-id="YsJI4vGqCOcRL4fiTPMkeI">
+          <span class="step__name" data-page-node-id="W71fduecsaaLvOeuV1HmQU">首屏截图</span>
+          <span class="step__note" data-page-node-id="eXm8En34OF5eIuhFrIBlAA">已保存登录墙页面截图，作为抓取时刻的证据</span>
+        </div>
+        <div class="step__acts" data-page-node-id="HOZUDVVhPYZvx2ZyeMLDFr"><span class="chip chip--enrich" data-page-node-id="y5WHamXIeIbzb0AQCymEeX">已完成</span></div>
+      </div>
+
+      <div class="step" data-page-node-id="VZcCBT1sZwuowHzlJBEyVi">
+        <span class="step__n" data-page-node-id="3SEHT2a2pRH77jQp7mYGGj">04</span>
+        <div class="step__body" data-page-node-id="DVcxJR5UTXC7XM8dWJFrTc">
+          <span class="step__name" data-page-node-id="S4hOudpdvBlPxAiosiYFDK">AI 摘要与标签</span>
+          <span class="step__note" data-page-node-id="eSGRnCIn2p5ojmOCAumSQh">上游正文缺失，未执行</span>
+        </div>
+        <div class="step__acts" data-page-node-id="ZMgCi0Gj9eX5GqXxSFl3Bh">
+          <span class="chip chip--pending" data-page-node-id="4FgEDu7Ls9XYbD9K1WXBsK">未执行</span>
+          <button class="btn btn--secondary btn--sm" type="button" disabled data-page-node-id="LIDWFGj7WOWjEiO47tYxMV">重试</button>
+        </div>
+      </div>
+
+      <div class="step" data-page-node-id="CFXbttR9G50ICjNRJ7PbeH">
+        <span class="step__n" data-page-node-id="50CnLS9xdWcfDhnFdgXNmN">05</span>
+        <div class="step__body" data-page-node-id="g30m2ZWFwmTLa1B1z7Ski5">
+          <span class="step__name" data-page-node-id="ocGoNmmbgxK4XoMitHV6F5">知识库入库</span>
+          <span class="step__note" data-page-node-id="Fs1kHS7N2C8SGVuTQHwnD3">上游摘要缺失，未执行</span>
+        </div>
+        <div class="step__acts" data-page-node-id="qGb55XA5f0haS7TmfozYCF">
+          <span class="chip chip--pending" data-page-node-id="w28NwhybX33XXmk012q0Fk">未执行</span>
+          <button class="btn btn--secondary btn--sm" type="button" disabled data-page-node-id="6m4pYPqlavI36HCSekeMb7">重试</button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- 手工粘贴正文兜底 -->
+  <div class="manual" data-page-node-id="PtaNwIsfGh9cJmYYN20592">
+    <div class="manual__head" data-page-node-id="QcVgEwuaAFA4rDDiGpcWea">
+      <span class="klipp-label" data-page-node-id="bga6bfW2dCgrADyu3FS6vL">手工粘贴正文</span>
+      <div class="manual__spacer" data-page-node-id="N8zHiRFAMlgbaYmHwTNoYl"></div>
+      <span class="u-meta" data-page-node-id="QT38lsxvVbEjm6Uzqq7KiZ">用于登录墙 / 反爬来源的兜底</span>
+    </div>
+    <div class="manual__body" data-page-node-id="TFMKtOquDEcqKdM79uMQXk">
+      <p class="manual__note" data-page-node-id="XvDMnLWQVm22LPk0NDTkbu">粘贴你自己能访问到的正文。系统会把它标记为「人工提供正文」并单独记录来源方式，随后照常执行摘要、分类、标签与知识库入库——AI 不会改写你粘贴的内容，只做清洗与结构化。</p>
+      <textarea class="ta" placeholder="把正文粘贴到这里…"></textarea>
+      <div class="manual__acts" data-page-node-id="CBafV5ZOeOBXkF6MwIRZU6">
+        <span class="manual__hint" data-page-node-id="mxhCVo9S1eRx2T7BODyjjE">正文需不少于 200 字，否则会被标记为「解析不完整」。</span>
+        <div class="manual__acts-spacer" data-page-node-id="3YIKu2wtR3C8TatHKT3KBV"></div>
+        <button class="btn btn--quiet" type="button" data-page-node-id="GT6Efn66Jazmk8IiS5dMHX">取消</button>
+        <button class="btn btn--primary" type="button" data-page-node-id="Q3YAxSrUjt1BiXdWERIOjq">提交并继续处理</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 失败 2：正文过短 ============ -->
+  <div class="sec__head" data-page-node-id="cvznGMfQgjlOwgx5midiJC">
+    <span class="klipp-label" data-page-node-id="EE9zwRiwUf6VOGhEhzZ8UM">另一种失败：正文过短</span>
+    <div class="sec__spacer" data-page-node-id="DFXaYiPzrALY63aowIr9A6"></div>
+    <span class="u-meta" data-page-node-id="RAPhOh1irRD3zy5uG34nmO">解析成功但内容不足，不生成确定性摘要</span>
+  </div>
+
+  <article class="fc" style="border-color:var(--color-border-strong)" data-page-node-id="A5HsqIgJ1g98PTNwGxDeI9">
+    <div class="fc__head" style="background:var(--color-bg-subtle);border-block-end-color:var(--color-border-subtle)" data-page-node-id="I4xWoNB6jsHDTN76HGgSz9">
+      <div class="fc__fav" data-page-node-id="HHSuJT9t6OIsWjVARENgal">Z</div>
+      <div class="fc__body" data-page-node-id="BCs8NTjNCnafbYPRDWmHTn">
+        <div class="fc__src" data-page-node-id="Dug74HsCbh0vV6gX7AK6at">
+          <span class="u-meta" data-page-node-id="piwJVP68wZL3l8iPatxyhY">zhuanlan.zhihu.com</span>
+          <span class="u-meta" data-page-node-id="mWRxHcarFy0oaHAuQ9gbGm">·</span>
+          <span class="u-meta" data-page-node-id="rC3SwIdRoIwe53eTzBTTvH">抓取于 今日 13:20</span>
+        </div>
+        <span class="fc__t" data-page-node-id="hz52KMsgysBdR4J3AeQkV9">集成电路背景转 AI Infra 的准备路径复盘</span>
+        <p class="fc__reason" style="color:var(--color-fg-secondary)" data-page-node-id="gHLMb7jBXJAP5cYDU6Y2KS">正文仅解析到 148 字，疑似页面依赖前端渲染或内容被折叠。已标记为「解析不完整」——AI 不会在证据不足时补写事实，摘要返回「不足以总结」。</p>
+      </div>
+      <span class="chip chip--pending" data-page-node-id="SBKV4PUvXWGL5AwV0lEBxH">解析不完整</span>
+    </div>
+
+    <div class="fields" data-page-node-id="UxMFY2rmcyOoFUcgXMijZz">
+      <div class="fields__col" data-page-node-id="fNvD7KAwjEoPkMLa5lEQbI">
+        <div class="fields__head" data-page-node-id="ZkOW2GmIBmUGg1HjJGIajA">
+          <span class="klipp-label" style="color:var(--color-state-enrich-fg)" data-page-node-id="kDZ4q3Pl3ns9yD5th53D1j">已保留的字段</span>
+          <span class="u-meta" data-page-node-id="CDRj6sZsZAuWukixSe4cFm">5 项</span>
+        </div>
+        <div class="frow" data-page-node-id="qYGyU3eIEoPMENMR5WD708"><span class="frow__mark frow__mark--ok" data-page-node-id="lO5nNo5AByycQksrd24c0q">保留</span><span class="frow__k" data-page-node-id="OgPUKgV6V0J9JSETgtPEs3">原始 URL</span><span class="frow__v field--kept" data-page-node-id="U0DOmCXqPVIET1cTe6EhmD">zhuanlan.zhihu.com/p/…</span></div>
+        <div class="frow" data-page-node-id="CLWWWAv2Es2FK2QUs9uF5r"><span class="frow__mark frow__mark--ok" data-page-node-id="PefpvsnhrZy1osFXdc67c0">保留</span><span class="frow__k" data-page-node-id="HzBFoCcWcaEyxVBUCzXsCQ">标题</span><span class="frow__v field--kept" data-page-node-id="HzHRFXcYgEORR0SXYWwwip">集成电路背景转 AI Infra 的准备路径复盘</span></div>
+        <div class="frow" data-page-node-id="JG2q7N8z7CoFH8HXrEMYOZ"><span class="frow__mark frow__mark--ok" data-page-node-id="um2h6vkGqoHEHSCkGLTawd">保留</span><span class="frow__k" data-page-node-id="exWQOcwYJZEPGEG1nk636l">正文片段</span><span class="frow__v field--kept klipp-num" data-page-node-id="0rGBMnPxaonGzlFMYIvUxF">148 字</span></div>
+        <div class="frow" data-page-node-id="4zbhwbtYOJOrMligl4HBaH"><span class="frow__mark frow__mark--ok" data-page-node-id="dfbAqYJPt1TPY47gfBoBkU">保留</span><span class="frow__k" data-page-node-id="Ua1YVj61xGIiEyJ5ajg4oQ">首屏截图</span><span class="frow__v field--kept" data-page-node-id="4tQZQq5oRMfvVCoSzcr3Kh">已保存</span></div>
+        <div class="frow" data-page-node-id="go7P4bHvE7tN2KJEA1jAM7"><span class="frow__mark frow__mark--ok" data-page-node-id="JiZPBau418nERiAeEXqH8x">保留</span><span class="frow__k" data-page-node-id="8yuUsds4ymJFzZTC2SRB4g">抓取时间</span><span class="frow__v field--kept klipp-num" data-page-node-id="bUdACsml1otfNxGbLUn9lV">今日 13:20:41</span></div>
+      </div>
+
+      <div class="fields__vline" role="presentation" data-page-node-id="zDT7ddw5aYqOMttkpcJHlM"></div>
+
+      <div class="fields__col" data-page-node-id="nie2lnvvWk8DT9fy2QEk6w">
+        <div class="fields__head" data-page-node-id="640PDgM9Pn5fhp0s5naqp8">
+          <span class="klipp-label" data-page-node-id="oaumXxbVh6bfPorGalMVlT">未获取的字段</span>
+          <span class="u-meta" data-page-node-id="I3iY0HtS7worYCrExPldzj">3 项</span>
+        </div>
+        <div class="frow" data-page-node-id="ID1EZuFhHiXpiFAVCt5ARD"><span class="frow__mark frow__mark--no" data-page-node-id="4E4IG6Y4ibV1GPxvrRACwu">缺失</span><span class="frow__k" data-page-node-id="bIXdb4vHSJB4x6YhefKi9a">核心摘要</span><span class="frow__v field--lost" data-page-node-id="Kr8C30B7FmRu2o4GK0LgfH">证据不足，返回「不足以总结」</span></div>
+        <div class="frow" data-page-node-id="GRWclkvFvYXaHvsPX2zjqh"><span class="frow__mark frow__mark--no" data-page-node-id="G6mSLVHAn77BMygQG7oaSP">缺失</span><span class="frow__k" data-page-node-id="Wq8RC8fYwONSwIYBDygPQI">干货要点</span><span class="frow__v field--lost" data-page-node-id="kCbexEQ3UtvBonGumlWAnc">无法定位依据段落</span></div>
+        <div class="frow" data-page-node-id="bz75SDQuTYv7WDbWQaV0DA"><span class="frow__mark frow__mark--no" data-page-node-id="ddgC2wUv3EopZawwLqgs1Z">缺失</span><span class="frow__k" data-page-node-id="bFyXAkrt1N8hmeDbj2xHBZ">知识库入库</span><span class="frow__v field--lost" data-page-node-id="ZoN3o5B2Nr2UpvC5SKmqn2">证据不足，不写入</span></div>
+      </div>
+    </div>
+
+    <div class="steps" data-page-node-id="P2R4CocNYiXROh5gkgCXOy">
+      <div class="steps__head" data-page-node-id="9a81DfOEpDLeBitsAlE2pr">
+        <span class="klipp-label" data-page-node-id="GycVHikdoQFhrU8FRZf7Lm">可选操作</span>
+        <div class="steps__spacer" data-page-node-id="BUFhscRNzvMdrDuG53Yb0q"></div>
+        <span class="u-meta" data-page-node-id="VyoYMT5p8rCfqFEL9yIids">卡片已落库，不影响其他卡片</span>
+      </div>
+      <div class="step" data-page-node-id="XW1x2UqaMqCXfhnj3DOk2d">
+        <span class="step__n" data-page-node-id="HIptXYZJTT6hFQiNSZF2pc">01</span>
+        <div class="step__body" data-page-node-id="cDnAUKOnEJSa98WCV3XbFu">
+          <span class="step__name" data-page-node-id="hzSPdub2oHwXBQUJ0IHevk">用无头浏览器重新解析</span>
+          <span class="step__note" data-page-node-id="oA56ncmOeezMHtEjDuQfJd">适用于依赖前端渲染的页面，耗时约 3–6 秒</span>
+        </div>
+        <div class="step__acts" data-page-node-id="QG0Lefqs7e2wXqQsJGIC8m"><button class="btn btn--secondary btn--sm" type="button" data-page-node-id="RhguBklRFOuOyUtOZzqsN9">重新解析</button></div>
+      </div>
+      <div class="step" data-page-node-id="Z9cyANGUW0L5EkweL7v8iK">
+        <span class="step__n" data-page-node-id="z5uQyvbcemhfvcQyyuzRR9">02</span>
+        <div class="step__body" data-page-node-id="C2uRAEu6EYsXHp5jEl2b5O">
+          <span class="step__name" data-page-node-id="00Cc0yIL8BD7xF44rDrKJO">手工粘贴完整正文</span>
+          <span class="step__note" data-page-node-id="jBQH7dUFgwXmcGKuX2Gq76">粘贴后照常执行摘要、分类、标签与入库</span>
+        </div>
+        <div class="step__acts" data-page-node-id="IRL82GZMWKnvI00zlCYhEl"><button class="btn btn--secondary btn--sm" type="button" data-page-node-id="00XbyYkUwwgvIkAEsgI8iG">手工粘贴正文</button></div>
+      </div>
+      <div class="step" data-page-node-id="U6M4JHspRdoFKLPe6fOxPn">
+        <span class="step__n" data-page-node-id="y9u6iH375pyxSG1ajNEpww">03</span>
+        <div class="step__body" data-page-node-id="x6VpKrft962KVYPcHAZxmW">
+          <span class="step__name" data-page-node-id="OhHFKng4aVB7D7dAwof2TH">仅保留为书签</span>
+          <span class="step__note" data-page-node-id="mdkNJv9E4WHwQrRl8Ackus">不进入 AI 流程与知识库，只保留 URL 与截图</span>
+        </div>
+        <div class="step__acts" data-page-node-id="0wwoXBAEe3sAcaburElMtH"><button class="btn btn--quiet btn--sm" type="button" data-page-node-id="UwHWWOYWZyK4p0BxgL7wnl">仅保留书签</button></div>
+      </div>
+    </div>
+  </article>
+
+</div>
+
+</body>
+</html>

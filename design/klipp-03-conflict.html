@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="dLAmRRlknNocGbf4QeBHAn">
+<head data-page-node-id="tlb5dYZkACTzJBI4p7jHjI">
+<meta charset="UTF-8" data-page-node-id="OxnkYNBdv14C5kw6JIcaHY">
+<meta name="viewport" content="width=device-width, initial-scale=1" data-page-node-id="tx8fxUeYYLpFQgu6RZDslT">
+<title>Klipp · 冲突裁定</title>
+<link rel="stylesheet" href="klipp-design-tokens.css" data-page-node-id="u4L2OKl3z44GQhHCUqLM6C">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg-canvas); font-family: var(--font-family-utility); color: var(--color-fg-body); }
+a { color: inherit; text-decoration: none; }
+
+.topbar {
+  position: sticky; top: 0; z-index: var(--z-sticky);
+  display: flex; align-items: center; gap: var(--space-3);
+  height: 52px; padding-inline: var(--space-6);
+  background: var(--color-bg-panel);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.topbar__back { display: inline-flex; align-items: center; gap: 5px; font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+.topbar__back:hover { color: var(--color-fg-primary); }
+.topbar__spacer { flex: 1; }
+.topbar__crumb { font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+
+.wrap { max-width: 1120px; margin-inline: auto; padding: var(--space-8) var(--space-6) var(--space-12); }
+
+/* ---- 分歧主题头 ------------------------------------------------------- */
+.hero { display: flex; align-items: flex-start; gap: var(--space-3); padding-block-end: var(--space-4); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.hero__body { flex: 1; min-width: 0; }
+.hero__eyebrow { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); }
+.hero__topic {
+  margin: 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-h1-size);
+  font-weight: var(--type-r-h1-weight);
+  line-height: var(--type-r-h1-lh);
+  letter-spacing: var(--type-r-h1-ls);
+  color: var(--color-fg-primary);
+}
+.hero__sub {
+  margin: var(--space-2) 0 0;
+  max-width: 760px;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-secondary);
+}
+
+/* ---- 双向并列 --------------------------------------------------------- */
+.duel { display: grid; grid-template-columns: 1fr 1px 1fr; margin-block-start: var(--space-6); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-panel); overflow: hidden; background: var(--color-bg-panel); }
+.duel__vline { background: var(--color-border-subtle); }
+.side { display: flex; flex-direction: column; }
+.side__head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-bg-subtle); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.side__head-spacer { flex: 1; }
+.side__body { flex: 1; padding: var(--space-4); }
+.side__body .e-body, .side__body p { max-width: none; }
+.side__foot { padding: var(--space-3) var(--space-4); border-block-start: var(--border-hairline) solid var(--color-border-subtle); }
+.side__stats { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.stat { display: inline-flex; align-items: baseline; gap: 5px; font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+
+.srcpill { display: inline-flex; align-items: center; gap: 5px; padding: 2px var(--space-2); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-chip); font-family: var(--font-family-utility); font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+.srcpill:hover { border-color: var(--color-border-interactive); color: var(--color-fg-primary); }
+
+/* 可折叠原文引用 */
+.quote-fold { margin-block-start: var(--space-3); border-block-start: var(--border-hairline) solid var(--color-border-subtle); padding-block-start: var(--space-3); }
+.quote-fold__btn { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: 0; background: none; border: 0; cursor: pointer; font-family: var(--font-family-mono); font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-fg-muted); }
+.quote-fold__btn:hover { color: var(--color-fg-primary); }
+.quote-fold__caret { transition: transform var(--motion-collapse) var(--ease-standard); }
+.quote-fold.is-open .quote-fold__caret { transform: rotate(90deg); }
+.quote-fold__panel { display: none; margin-block-start: var(--space-3); }
+.quote-fold.is-open .quote-fold__panel { display: block; }
+.quote-fold .e-quote { max-width: none; margin-block: 0; }
+
+/* ---- 为何是真冲突 ----------------------------------------------------- */
+.why { margin-block-start: var(--space-6); padding: var(--space-4); background: var(--color-state-conflict-bleed); border: var(--border-hairline) solid var(--color-state-conflict-border); border-radius: var(--radius-panel); }
+.why__head { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); }
+.why p { max-width: none; margin-block-end: 0; }
+
+/* ---- 三个并列出口 ----------------------------------------------------- */
+.exits { margin-block-start: var(--space-8); }
+.exits__head { display: flex; align-items: center; gap: var(--space-2); padding-block-end: var(--space-3); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.exits__head-spacer { flex: 1; }
+.exits__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-block-start: var(--space-4); }
+
+.exit {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-interactive);
+  border-radius: var(--radius-panel);
+  cursor: pointer;
+  text-align: start;
+  transition: background-color var(--motion-hover) var(--ease-standard), border-color var(--motion-hover) var(--ease-standard);
+}
+.exit:hover { background: var(--color-bg-subtle); }
+.exit.is-recommended { border-color: var(--color-state-add-solid); border-width: var(--border-marker); }
+.exit__top { display: flex; align-items: center; gap: var(--space-2); }
+.exit__name { font-size: var(--type-l-title-size); font-weight: var(--type-l-title-weight); line-height: var(--type-l-title-lh); color: var(--color-fg-primary); }
+.exit__desc { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-secondary); }
+.exit__effect { margin-block-start: auto; padding-block-start: var(--space-2); border-block-start: var(--border-hairline) solid var(--color-border-subtle); font-family: var(--font-family-mono); font-size: 10.5px; line-height: 1.6; color: var(--color-fg-muted); }
+
+/* 推荐出口的裁定结果预览 */
+.preview { margin-block-start: var(--space-4); border: var(--border-hairline) solid var(--color-state-add-solid); border-radius: var(--radius-panel); overflow: hidden; }
+.preview__head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-state-add-bleed); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.preview__head-spacer { flex: 1; }
+.preview__body { padding: var(--space-4); background: var(--color-bg-panel); }
+.preview__body .e-body { max-width: var(--measure-fullpage); }
+
+/* ---- 暂不决定（弱化出口） --------------------------------------------- */
+.defer { display: flex; align-items: center; gap: var(--space-3); margin-block-start: var(--space-6); padding-block-start: var(--space-4); border-block-start: var(--border-hairline) solid var(--color-border-subtle); }
+.defer__note { flex: 1; font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-muted); max-width: 620px; }
+
+/* ---- 窄屏降级（≤1280px）------------------------------------------------
+   三列出口在 1280 下每列仅约 330px，出口名折行、说明文字挤成窄柱。
+   降级为两列 + 推荐项独占整行 —— 独占一行读作「更重」而非「更轻」，
+   三出口的等权关系不被破坏。双向并列改上下堆叠，分隔线由竖转横。
+   ---------------------------------------------------------------------- */
+@media (max-width: 1280px) {
+  .exits__grid { grid-template-columns: repeat(2, 1fr); }
+  .exit.is-recommended { grid-column: 1 / -1; }
+
+  .duel { grid-template-columns: 1fr; }
+  .duel__vline { height: 1px; }
+}
+</style>
+</head>
+<body data-page-node-id="qFKj4jjGN2pzdxR4UOPpyV">
+
+<header class="topbar" data-page-node-id="aykBC8GJC3gjGXuUf8k5MX">
+  <a class="topbar__back" href="klipp-01-workbench.html" data-page-node-id="Y5Cxjt3wrDJfBo7YaYFJio">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="FRb3DkRHSymHfpx565RV6v"><path d="M15 6l-6 6 6 6" data-page-node-id="jMxaq7gIY0rtdPo4taXRLw"/></svg>
+    返回工作台
+  </a>
+  <span class="topbar__crumb" data-page-node-id="w2WJ7aQKEvdE6ePMBMNa6t">AI 产品设计与 Agent 落地 / 分歧裁定</span>
+  <div class="topbar__spacer" data-page-node-id="M3jZQOEJfnBzeyJUUCG2Wd"></div>
+  <span class="u-meta" data-page-node-id="dFS3GpKzQEEC9M6HA8eqwt">待裁定 <span class="klipp-num" data-page-node-id="xQZxBJ4KlAD1dbeDCz9IEG">1</span> / <span class="klipp-num" data-page-node-id="Zt5SZq6wVukGVhTdZIGgKa">1</span></span>
+</header>
+
+<div class="wrap" data-page-node-id="rcxy6y0X1NjvWyi1k7GnXL">
+
+  <!-- ---------- 分歧主题 ---------- -->
+  <div class="hero" data-page-node-id="GmguQ9ml1VAF0GdylSzDzO">
+    <div class="hero__body" data-page-node-id="5INgbg21KhFpZkeMx1o5DY">
+      <div class="hero__eyebrow" data-page-node-id="aWcybRjGbdAz6pbDRDzSOF">
+        <span class="chip chip--conflict" data-page-node-id="A52hLTiBkO5Hyv2rgFjLiG">需人裁定</span>
+        <span class="klipp-label" data-page-node-id="otnG37RGuMhLaWBiypUE8D">AI 产品设计与 Agent 落地 · v6</span>
+      </div>
+      <h1 class="hero__topic" data-page-node-id="ortrdi7WsHmDC5UP5NkjoO">关于「长上下文是否可替代分块 RAG」，新来源与既有结论不一致</h1>
+      <p class="hero__sub" data-page-node-id="FPVwv38prEYXbxlpAOQiaf">系统没有自动覆盖任何一侧。既有结论仍在知识库中生效，新证据已记入分歧区。两侧论断都有实验或工程依据，需要你判断它们各自成立的条件。</p>
+    </div>
+  </div>
+
+  <!-- ---------- 双向并列 ---------- -->
+  <div class="duel" data-page-node-id="mYFmH9T8bhLvXfnwBf0HRQ">
+
+    <!-- 左：既有结论 -->
+    <section class="side" data-page-node-id="tEGrQCIkZ7cstGt0Omy2TK">
+      <div class="side__head" data-page-node-id="dK9K1CrjhatXGZ02UyzvIM">
+        <span class="klipp-label" data-page-node-id="aqlJXbZGpXV8xkm6ZsCYZg">既有结论</span>
+        <div class="side__head-spacer" data-page-node-id="y7XUqpG2DxvZPxKHCT1F4Y"></div>
+        <span class="u-meta" data-page-node-id="YF9ccMtmgCJEVaZUVdWUwd">v3 采纳</span>
+      </div>
+      <div class="side__body" data-page-node-id="iA0z4nzTXLXmBonV4gvdCC">
+        <p class="e-body" style="font-family:var(--font-family-editorial);font-size:var(--type-r-body-size);line-height:var(--type-r-body-lh);color:var(--color-fg-body)" data-page-node-id="kEdNmhBpPJvMVcsrovezW9">分块检索仍是私有语料问答的默认方案。即使模型标称支持极长上下文，其对上下文中部信息的利用率显著低于首尾——在多文档问答任务中，把正确答案放在上下文中间位置时准确率明显下降，呈 U 形曲线。因此应当通过检索把相关片段提到上下文前部，而不是依赖模型自己在长上下文中定位。</p>
+
+        <div class="quote-fold is-open" data-page-node-id="b1ZDL0tiSn5d3rFF1j2hiV">
+          <button class="quote-fold__btn" type="button" onclick="this.parentNode.classList.toggle('is-open')" data-page-node-id="j0Wh99h59rdixtTVJ9fC4W">
+            <svg class="quote-fold__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="RNG1rHXbu4PL25cOwdlD1N"><path d="M9 6l6 6-6 6" data-page-node-id="j8uHhnvbsJ7ZFOMkTnLPzd"/></svg>
+            原文引用片段 ¶4
+          </button>
+          <div class="quote-fold__panel" data-page-node-id="nwENbqwwxaOLUhdr9cTJNc">
+            <blockquote class="e-quote" style="font-family:var(--font-family-editorial);font-size:var(--type-r-quote-size);line-height:var(--type-r-quote-lh)" data-page-node-id="FlUkCPSlmUqlC4WcUrvJw4">We find that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts.</blockquote>
+          </div>
+        </div>
+      </div>
+      <div class="side__foot" data-page-node-id="EF119c53RYptiVQGMD4mBb">
+        <div class="side__stats" data-page-node-id="GSJJ4lzR5nCvEbPPKooCDx">
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="BcStSkHYPIijfuDW7b2MD9">arxiv.org · Lost in the Middle</a>
+          <span class="stat" data-page-node-id="LDQsX6UNOPiIE0vCCv84Qd">采纳于 <span class="klipp-num" data-page-node-id="pLLIYAtaESGieqedrALguh">3 天前</span></span>
+          <span class="stat" data-page-node-id="EbssmOkDKGt3hX849KR1aO">已被 <span class="klipp-num" data-page-node-id="POnqGe97jKJYokGPbTIuOs">4</span> 个知识块引用</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="duel__vline" role="presentation" data-page-node-id="Gtki5ohCFThQFl4jv3sIkX"></div>
+
+    <!-- 右：新证据 -->
+    <section class="side" data-page-node-id="c8rxuGDKN592UnWGumlIAz">
+      <div class="side__head" data-page-node-id="NaHKv7D8hwGXQCeDiEGv6P">
+        <span class="klipp-label" data-page-node-id="dANZ0u0EWoCBiuG6nLqfvT">新证据</span>
+        <div class="side__head-spacer" data-page-node-id="fUY7vTcLcge2yzEDMaG9JD"></div>
+        <span class="u-meta" data-page-node-id="fVCkmEXuZiKVW6AFx4id6q">今日抓取</span>
+      </div>
+      <div class="side__body" data-page-node-id="RBuk8TIwwibXHsYMjifPwO">
+        <p class="e-body" style="font-family:var(--font-family-editorial);font-size:var(--type-r-body-size);line-height:var(--type-r-body-lh);color:var(--color-fg-body)" data-page-node-id="tODBXYm672ZqNpkZO0OzmN">随着 prompt caching 将重复前缀的输入成本降低一个数量级、且长上下文模型在 needle-in-a-haystack 类检索任务上已接近饱和，对总量在数十万 token 以内、更新不频繁的语料，直接全量注入加缓存的方案在工程复杂度、召回上限和端到端延迟三个维度上同时优于自建分块检索链路——不需要维护切块策略、embedding 模型版本、向量库和重排序器。</p>
+
+        <div class="quote-fold is-open" data-page-node-id="WMBDmOyI46fq0GLOgzNJKz">
+          <button class="quote-fold__btn" type="button" onclick="this.parentNode.classList.toggle('is-open')" data-page-node-id="hhmHhnkzg30wnZtYvPqE7j">
+            <svg class="quote-fold__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="XsElscpAkroVwBRG8cWUhN"><path d="M9 6l6 6-6 6" data-page-node-id="MkYymlkWCXNF0w9tb5jHDo"/></svg>
+            原文引用片段 ¶2
+          </button>
+          <div class="quote-fold__panel" data-page-node-id="vorTG7kyM5kARx34TTB9yB">
+            <blockquote class="e-quote" style="font-family:var(--font-family-editorial);font-size:var(--type-r-quote-size);line-height:var(--type-r-quote-lh)" data-page-node-id="cVE3hCKzTQcMRHFoGx6ypz">缓存命中的输入 token 按显著折扣计费，且缓存前缀可在多次请求间复用，使重复提交同一长上下文的边际成本大幅下降。</blockquote>
+          </div>
+        </div>
+      </div>
+      <div class="side__foot" data-page-node-id="ljBXiElfXZozoOseoQP3RL">
+        <div class="side__stats" data-page-node-id="W4A6RfjtIpCTRNU1ZHgNte">
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="q7hMWTCqA7HUTawyVAtTMh">platform.openai.com · Prompt caching</a>
+          <span class="stat" data-page-node-id="WPdze4eX4G46QhIbwXOmv7">抓取于 <span class="klipp-num" data-page-node-id="ZZhGnQYzgSqPZg5bjMrAUt">今日 09:14</span></span>
+          <span class="stat" data-page-node-id="0BXoFYGcRlV2PKLSsF5yp0">尚未被引用</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ---------- 为何是真冲突 ---------- -->
+  <div class="why" data-page-node-id="2CirCJkumsg68UQsSOY0R8">
+    <div class="why__head" data-page-node-id="boyOMNqiEndgPBTB8grYc3">
+      <span class="klipp-label" style="color:var(--color-state-conflict-text)" data-page-node-id="tGYcSGHnmT6TqcSt6bQrOO">为什么这是真冲突而非误判</span>
+    </div>
+    <p style="font-family:var(--font-family-editorial);font-size:var(--type-r-body-sm-size);line-height:var(--type-r-body-sm-lh);color:var(--color-state-conflict-text)" data-page-node-id="RVv9GsilD6rpDcgcYNyxks">两侧论断都成立，但成立的条件不同——「中部信息利用率下降」是关于<strong data-page-node-id="X0XJ59PW6CgDP67A3pJJmP">模型注意力分布</strong>的实验发现，「全量注入更优」是关于<strong data-page-node-id="8jsR8dH9ChgbXHEoS5csj2">工程总成本</strong>的权衡结论。前者不因缓存降价而失效，后者不因 U 形曲线而不成立。因此这不是一个「谁对谁错」的问题。</p>
+  </div>
+
+  <!-- ---------- 三个并列出口 ---------- -->
+  <section class="exits" data-page-node-id="2w0fYrbWcnBrMoIvan0cbF">
+    <div class="exits__head" data-page-node-id="HljtijSkX0bWXFpCWqyqjX">
+      <span class="klipp-label" data-page-node-id="xcZB3yDJEMZboSf4wSCMOB">裁定出口</span>
+      <div class="exits__head-spacer" data-page-node-id="QTbtcAi84mWloVCe3pdvse"></div>
+      <span class="u-meta" data-page-node-id="9cmuY0do2UMZ649wmFjk79">三个出口权重相等，可任选</span>
+    </div>
+
+    <div class="exits__grid" data-page-node-id="rEudskItYZpFHtlbg64bCO">
+
+      <button class="exit" type="button" data-page-node-id="bLlW1gVGarlou5OJt1xsIC">
+        <div class="exit__top" data-page-node-id="PiKMQpb29W3y0gZ1tF4Kmi">
+          <span class="exit__name" data-page-node-id="vDS2a2rORR2YtNHBA3H60g">采纳新结论</span>
+        </div>
+        <span class="exit__desc" data-page-node-id="1st0Gb2Pt5wivEUCpjcE0S">以新证据替换既有结论，旧结论归档为历史版本，可随时回溯恢复。</span>
+        <span class="exit__effect" data-page-node-id="rLtad9qtcBFjHFJPoK8Ta5">影响 · 4 个引用块需重新校验<br data-page-node-id="QsY5IUg7puK0O21KqhHyCV">产生 v7，旧结论进入版本历史</span>
+      </button>
+
+      <button class="exit" type="button" data-page-node-id="l8aj49EzBQOm5iHp5YHDKu">
+        <div class="exit__top" data-page-node-id="F1k0QaSjbBMiuiEjR3r8Dd">
+          <span class="exit__name" data-page-node-id="jARrefNsbGttRq6hec8D49">保留旧结论</span>
+        </div>
+        <span class="exit__desc" data-page-node-id="QTpNShLlXlOphTE8lEFmTN">既有结论不变，新证据记入「分歧与待验证」区并标注为未采纳。</span>
+        <span class="exit__effect" data-page-node-id="ILnWtjsVJzQNmwxHhSZuvK">影响 · 核心知识不变<br data-page-node-id="ENMg3MqZ299LKJMjfrIs2Z">新证据保留在分歧区备查</span>
+      </button>
+
+      <button class="exit is-recommended" type="button" data-page-node-id="xGPg3DG5VEafRsGDQbmrce">
+        <div class="exit__top" data-page-node-id="BlrXK1EmwD0pJrWA24CPll">
+          <span class="exit__name" data-page-node-id="sxQ79MgKqxv7lGXQ3DUCiz">两者并存并标注适用条件</span>
+          <span class="chip chip--add" data-page-node-id="s1iqgSkDzkOIdqMaAv0OGd">推荐</span>
+        </div>
+        <span class="exit__desc" data-page-node-id="AcG79uvIZEamHIxXtIk4fd">两侧都保留为有效结论，新增一条「适用条件分野」说明各自成立的边界。</span>
+        <span class="exit__effect" data-page-node-id="SJfBxbpX9pdBJuD6E3IJFr">影响 · 新增 1 条适用条件知识<br data-page-node-id="qQBbaQ3Nv7XJk5gpjQ82z6">4 个引用块自动挂条件说明</span>
+      </button>
+    </div>
+
+    <!-- 推荐出口的结果预览 -->
+    <div class="preview" data-page-node-id="yl7XgX4BiixyJ3fZfmPsdd">
+      <div class="preview__head" data-page-node-id="6cPZlugYNbUBw0qOiQ2aQ1">
+        <span class="klipp-label" data-page-node-id="D9uC2Yfe0UnkECAKqDE0Po">选择「两者并存」后将写入知识库的内容</span>
+        <div class="preview__head-spacer" data-page-node-id="D53feiJQaxQ1vnY1DwucHj"></div>
+        <span class="chip chip--add" data-page-node-id="lE4EKHRV3VXCU55H4pJEjm">ADD ×1</span>
+      </div>
+      <div class="preview__body klipp-col-editorial is-fullpage" style="padding:var(--space-4);background:var(--color-bg-panel)" data-page-node-id="BDYcODKMuGgC8imngVqv2r">
+        <h3 class="e-h3" style="margin-block-start:0" data-page-node-id="1Cs8OnFrIegTcyFmxsOuOY">适用条件分野：长上下文注入与分块检索的选择</h3>
+        <p class="e-body" data-page-node-id="Vgll3oVKWB7IWrzBLaUODH">语料小于约 20 万 token 且月级以下更新频率 → 优先全量注入加 prompt caching；语料规模更大、需要精确溯源到具体段落、或对首字延迟敏感 → 仍需分块检索。两种方案下都应避免把关键信息放在上下文中部。</p>
+        <p class="e-meta" data-page-node-id="WcFSyNAG0G5Sd5lWXuD1IM">将写入「核心知识」区，并与既有的「上下文中部信息利用率」条目互相引用。来源引用保留两侧共 2 张卡片。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- 暂不决定 ---------- -->
+  <div class="defer" data-page-node-id="ksBA3bzLzMkzugYLSGOgwJ">
+    <p class="defer__note" data-page-node-id="Wf4GBxduoUeRh4yo33SKfx">暂不决定时，该分歧会保留在「分歧与待验证」区，不会自动消失、也不会被后续卡片静默覆盖。既有结论继续生效，新证据继续可查。</p>
+    <a class="btn btn--quiet" href="klipp-06-knowledge-base.html" data-page-node-id="cptPfL7y01YPTi6cKu8rHE">暂不决定</a>
+  </div>
+
+</div>
+
+</body>
+</html>

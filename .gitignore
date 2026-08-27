@@ -1,0 +1,49 @@
+# 依赖
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js 构建产物
+.next/
+out/
+build/
+dist/
+
+# 环境变量 —— 绝对不能提交
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# 评测产物（含真实链接与预测结果，视需要决定是否提交）
+eval/predictions.csv
+eval/metrics.json
+eval/metrics.md
+eval/.fetch-cache.json
+eval/node_modules/
+
+# 日志
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# 类型检查缓存
+*.tsbuildinfo
+next-env.d.ts
+
+# Vercel
+.vercel
+
+# 数据库本地卷（若用 bind mount）
+pgdata/

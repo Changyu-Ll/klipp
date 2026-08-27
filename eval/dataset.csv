@@ -1,0 +1,61 @@
+﻿id,url,target_kb,expected_label,related_block,evidence,difficulty,note
+E-001,https://arxiv.org/abs/2309.06180,kb-infra,,,,,基线库已有此条 → 可作 DUPLICATE 候选
+E-002,https://blog.vllm.ai/2025/01/27/v1-alpha-release.html,kb-infra,,,,,
+E-003,https://lmsys.org/blog/2024-01-17-sglang/,kb-infra,,,,,
+E-004,https://kipp.ly/transformer-inference-arithmetic/,kb-infra,,,,,基线库已有「解码受带宽约束」→ 可作 DUPLICATE 候选
+E-005,https://arxiv.org/abs/2306.05685,kb-eval,,,,,基线库已有此条
+E-006,https://www.anthropic.com/research/challenges-evaluating-ai-systems,kb-eval,,,,,与 E-005 构成已知 CONFLICT
+E-007,https://arxiv.org/abs/2307.03172,kb-product,,,,,
+E-008,https://platform.openai.com/docs/guides/prompt-caching,kb-product,,,,,与 E-007 构成已知 CONFLICT
+E-009,https://www.anthropic.com/engineering/building-effective-agents,kb-product,,,,,
+E-010,https://hamel.dev/blog/posts/evals/,kb-product,,,,,基线库已有「Eval 驱动迭代」→ 可作 ENRICH 候选
+E-011,https://applied-llms.org/,kb-product,,,,,
+E-012,https://join.qq.com/campus.html,kb-career,,,,,招聘页 → IGNORE 候选
+E-013,,kb-infra,,,,,
+E-014,,kb-infra,,,,,
+E-015,,kb-infra,,,,,
+E-016,,kb-infra,,,,,
+E-017,,kb-infra,,,,,
+E-018,,kb-infra,,,,,
+E-019,,kb-infra,,,,,
+E-020,,kb-infra,,,,,
+E-021,,kb-infra,,,,,
+E-022,,kb-infra,,,,,
+E-023,,kb-infra,,,,,
+E-024,,kb-eval,,,,,
+E-025,,kb-eval,,,,,
+E-026,,kb-eval,,,,,
+E-027,,kb-eval,,,,,
+E-028,,kb-eval,,,,,
+E-029,,kb-eval,,,,,
+E-030,,kb-eval,,,,,
+E-031,,kb-eval,,,,,
+E-032,,kb-eval,,,,,
+E-033,,kb-eval,,,,,
+E-034,,kb-eval,,,,,
+E-035,,kb-product,,,,,
+E-036,,kb-product,,,,,
+E-037,,kb-product,,,,,
+E-038,,kb-product,,,,,
+E-039,,kb-product,,,,,
+E-040,,kb-product,,,,,
+E-041,,kb-product,,,,,
+E-042,,kb-product,,,,,
+E-043,,kb-product,,,,,
+E-044,,kb-product,,,,,
+E-045,,kb-product,,,,,
+E-046,,kb-product,,,,,
+E-047,,kb-career,,,,,
+E-048,,kb-career,,,,,
+E-049,,kb-career,,,,,
+E-050,,kb-career,,,,,
+E-051,,kb-career,,,,,
+E-052,,kb-career,,,,,
+E-053,,kb-career,,,,,
+E-054,,kb-career,,,,,
+E-055,,kb-infra,,,,,预留：IGNORE 候选（产品营销页）
+E-056,,kb-infra,,,,,预留：IGNORE 候选（纯索引页）
+E-057,,kb-eval,,,,,预留：IGNORE 候选
+E-058,,kb-product,,,,,预留：IGNORE 候选（营销页）
+E-059,,kb-product,,,,,预留：hard 边界样本（ADD/ENRICH 之间）
+E-060,,kb-eval,,,,,预留：hard 边界样本（CONFLICT/ENRICH 之间）

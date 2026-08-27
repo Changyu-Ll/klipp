@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klipp · 知识库版本对比</title>
+<link rel="stylesheet" href="klipp-design-tokens.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg-canvas); font-family: var(--font-family-utility); color: var(--color-fg-body); }
+a { color: inherit; text-decoration: none; }
+
+.topbar { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-3); height: 52px; padding-inline: var(--space-6); background: var(--color-bg-panel); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.topbar__back { display: inline-flex; align-items: center; gap: 5px; font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+.topbar__back:hover { color: var(--color-fg-primary); }
+.topbar__spacer { flex: 1; }
+.topbar__crumb { font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+
+.page { display: grid; grid-template-columns: 288px 1fr; gap: var(--space-8); max-width: 1240px; margin-inline: auto; padding: var(--space-6) var(--space-6) var(--space-12); }
+
+/* ---- 版本时间轴 -------------------------------------------------------- */
+.tl { position: sticky; top: calc(52px + var(--space-6)); align-self: start; }
+.tl__head { display: flex; align-items: center; gap: var(--space-2); padding-block-end: var(--space-3); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.tl__spacer { flex: 1; }
+
+.ver { display: block; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-block-end: var(--border-hairline) solid var(--color-border-subtle); border-inline-start: var(--border-marker) solid transparent; cursor: pointer; transition: background-color var(--motion-hover) var(--ease-standard); }
+.ver:hover { background: var(--color-bg-subtle); }
+.ver.is-base { border-inline-start-color: var(--color-border-strong); background: var(--color-bg-subtle); }
+.ver.is-head { border-inline-start-color: var(--color-state-add-solid); background: var(--color-state-add-bleed); }
+.ver__top { display: flex; align-items: baseline; gap: var(--space-2); }
+.ver__no { font-family: var(--font-family-mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-fg-primary); }
+.ver__spacer { flex: 1; }
+.ver__time { font-family: var(--font-family-mono); font-size: 10px; color: var(--color-fg-silent); }
+.ver__sum { display: block; margin-block: 3px; font-size: var(--type-l-summary-size); line-height: var(--type-l-summary-lh); color: var(--color-fg-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ver__counts { display: flex; align-items: center; gap: var(--space-2); }
+.cnt { display: inline-flex; align-items: center; gap: 3px; font-family: var(--font-family-mono); font-size: 10px; letter-spacing: 0.03em; font-variant-numeric: tabular-nums; }
+.cnt--add { color: var(--color-state-enrich-fg); }
+.cnt--enrich { color: var(--color-state-enrich-fg); opacity: 0.82; }
+.cnt--conflict { color: var(--color-state-conflict-text); }
+.tl__badge { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---- diff 主体（单栏内联标注） ---------------------------------------- */
+.diff { background: var(--color-bg-panel); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-panel); }
+.diff__head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-6); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.diff__pair { display: flex; align-items: center; gap: var(--space-2); }
+.diff__pill { display: inline-flex; align-items: center; padding: 3px var(--space-2); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-chip); font-family: var(--font-family-mono); font-size: 11px; font-weight: 600; color: var(--color-fg-primary); }
+.diff__arrow { color: var(--color-icon-silent); }
+.diff__head-spacer { flex: 1; }
+.diff__legend { display: flex; align-items: center; gap: var(--space-3); }
+.lg { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-family-mono); font-size: 10px; color: var(--color-fg-muted); }
+.lg__sw { width: 10px; height: 10px; border-radius: 2px; }
+.lg__sw--add { background: var(--color-state-add-bleed); border-inline-start: var(--border-marker) solid var(--color-state-add-solid); }
+.lg__sw--rev { background: var(--color-state-conflict-bleed); border-inline-start: var(--border-marker) solid var(--color-state-conflict-border); }
+
+.diff__body { padding: var(--space-6); }
+.diff__body .e-body, .diff__body p { max-width: var(--measure-fullpage); }
+
+/* 折叠的未变更段 */
+.fold { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); margin-block: var(--space-3); background: var(--color-bg-subtle); border: var(--border-hairline) dashed var(--color-border-strong); border-radius: var(--radius-chip); cursor: pointer; }
+.fold__t { flex: 1; font-family: var(--font-family-mono); font-size: 11px; color: var(--color-fg-silent); }
+.fold:hover .fold__t { color: var(--color-fg-muted); }
+
+/* 变更块 */
+.chb { margin-block-end: var(--rhythm-block); padding-block: var(--space-3); }
+.chb__head { display: flex; align-items: baseline; gap: var(--space-2); margin-block-end: var(--space-2); }
+.chb__head .e-h3 { flex: 1; margin-block: 0 !important; }
+.chb__src { display: flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); }
+.srcpill { display: inline-flex; align-items: center; gap: 5px; padding: 2px var(--space-2); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-chip); font-family: var(--font-family-utility); font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+.srcpill:hover { border-color: var(--color-border-interactive); color: var(--color-fg-primary); }
+
+/* ---- 恢复操作栏 -------------------------------------------------------- */
+.restore { display: flex; align-items: center; gap: var(--space-4); margin-block-start: var(--space-6); padding: var(--space-4); background: var(--color-bg-panel); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-panel); }
+.restore__body { flex: 1; }
+.restore__t { display: block; font-size: var(--type-l-title-size); font-weight: var(--type-l-title-weight); color: var(--color-fg-primary); margin-block-end: 3px; }
+.restore__d { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-muted); max-width: 640px; display: block; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="topbar__back" href="klipp-06-knowledge-base.html">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+    返回知识库
+  </a>
+  <span class="topbar__crumb">AI 产品设计与 Agent 落地 / 版本历史</span>
+  <div class="topbar__spacer"></div>
+  <span class="u-meta">共 <span class="klipp-num">7</span> 个版本 · 全部可恢复</span>
+</header>
+
+<div class="page">
+
+  <!-- ---------- 版本时间轴 ---------- -->
+  <nav class="tl" aria-label="版本时间轴">
+    <div class="tl__head">
+      <span class="klipp-label">版本时间轴</span>
+      <div class="tl__spacer"></div>
+      <span class="u-meta">最新在上</span>
+    </div>
+
+    <div class="ver is-head">
+      <div class="ver__top">
+        <span class="ver__no">v6</span>
+        <span class="chip chip--add" style="height:15px">当前</span>
+        <div class="ver__spacer"></div>
+        <span class="ver__time">今日 14:32</span>
+      </div>
+      <span class="ver__sum">新增编排选择边界，补充 Eval 前置条件</span>
+      <div class="ver__counts">
+        <span class="cnt cnt--add">ADD ×2</span>
+        <span class="cnt cnt--enrich">ENRICH ×1</span>
+      </div>
+    </div>
+
+    <div class="ver is-base">
+      <div class="ver__top">
+        <span class="ver__no">v5</span>
+        <span class="chip chip--pending" style="height:15px">对比基准</span>
+        <div class="ver__spacer"></div>
+        <span class="ver__time">昨天 21:07</span>
+      </div>
+      <span class="ver__sum">记录长上下文与分块 RAG 分歧，未覆盖既有结论</span>
+      <div class="ver__counts">
+        <span class="cnt cnt--conflict">CONFLICT ×1</span>
+      </div>
+    </div>
+
+    <div class="ver">
+      <div class="ver__top">
+        <span class="ver__no">v4</span>
+        <div class="ver__spacer"></div>
+        <span class="ver__time">3 天前</span>
+      </div>
+      <span class="ver__sum">新增 Cubox 与 Karakeep 链路差异案例</span>
+      <div class="ver__counts"><span class="cnt cnt--add">ADD ×1</span></div>
+    </div>
+
+    <div class="ver">
+      <div class="ver__top">
+        <span class="ver__no">v3</span>
+        <div class="ver__spacer"></div>
+        <span class="ver__time">3 天前</span>
+      </div>
+      <span class="ver__sum">采纳「上下文中部利用率下降」为核心结论</span>
+      <div class="ver__counts"><span class="cnt cnt--add">ADD ×2</span><span class="cnt cnt--enrich">ENRICH ×1</span></div>
+    </div>
+
+    <div class="ver">
+      <div class="ver__top">
+        <span class="ver__no">v2</span>
+        <div class="ver__spacer"></div>
+        <span class="ver__time">5 天前</span>
+      </div>
+      <span class="ver__sum">补充提示词按代码管理的实践条目</span>
+      <div class="ver__counts"><span class="cnt cnt--enrich">ENRICH ×2</span></div>
+    </div>
+
+    <div class="ver">
+      <div class="ver__top">
+        <span class="ver__no">v1</span>
+        <div class="ver__spacer"></div>
+        <span class="ver__time">6 天前</span>
+      </div>
+      <span class="ver__sum">类别建立，首批 Eval 驱动迭代知识入库</span>
+      <div class="ver__counts"><span class="cnt cnt--add">ADD ×4</span></div>
+    </div>
+  </nav>
+
+  <!-- ---------- diff 主体 ---------- -->
+  <main class="diff">
+    <div class="diff__head">
+      <div class="diff__pair">
+        <span class="diff__pill">v5</span>
+        <svg class="diff__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M14 7l5 5-5 5"/></svg>
+        <span class="diff__pill">v6</span>
+      </div>
+      <span class="u-meta">3 处变更 · 12 段未变更</span>
+      <div class="diff__head-spacer"></div>
+      <div class="diff__legend">
+        <span class="lg"><span class="lg__sw lg__sw--add"></span>新增</span>
+        <span class="lg"><span class="lg__sw lg__sw--rev"></span>修订</span>
+      </div>
+    </div>
+
+    <div class="diff__body klipp-col-editorial is-fullpage" style="background:var(--color-bg-panel);padding:var(--space-6)">
+
+      <!-- 折叠未变更 -->
+      <div class="fold" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--color-icon-silent)"><path d="M6 9l6 6 6-6"/></svg>
+        <span class="fold__t">… 4 段未变更（类别概览 · 上下文中部利用率 · 提示词管理）</span>
+      </div>
+      <div hidden>
+        <p class="e-body" style="color:var(--color-fg-muted)">类别概览、「上下文中部信息利用率显著低于首尾」、「提示词应当按代码方式管理」三个区块在本次更新中未发生变化。</p>
+      </div>
+
+      <!-- 变更 1：新增块 -->
+      <article class="chb block--added">
+        <div class="chb__head">
+          <h3 class="e-h3">workflow 与 agent 的选择边界</h3>
+          <span class="chip chip--add">新增</span>
+        </div>
+        <p class="e-body">当任务所需步骤可以被预先枚举时，用固定 workflow 组合即可，可预测、可测试、成本可控。只有在任务边界不可预先枚举、且单步失败可被廉价回滚时，才值得付出 agent 自主性带来的不确定性代价。把「能不能枚举步骤」作为第一道判据，比讨论用哪个框架更有效。</p>
+        <div class="chb__src">
+          <span class="klipp-label">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html">anthropic.com · Building effective agents ¶7</a>
+        </div>
+      </article>
+
+      <!-- 变更 2：修订块 + 行内 diff -->
+      <article class="chb block--revised">
+        <div class="chb__head">
+          <h3 class="e-h3">Eval 驱动迭代：没有评测集就没有迭代方向</h3>
+          <span class="chip chip--conflict">修订</span>
+        </div>
+        <p class="e-body">产品化 LLM 应用的迭代速度取决于评测闭环的质量，而不是模型选择。应先用真实失败样本构建小而准的评测集，再谈提示词优化与模型替换。</p>
+        <p class="e-body">
+          <span class="diff-del">评测集可以在迭代过程中逐步补全。</span>
+          <span class="diff-ins">评测集必须先覆盖真实失败模式。若评测集与线上分布脱节，eval 分数提升不反映线上表现——这也是「线下线上不一致」的最常见原因。</span>
+        </p>
+        <div class="chb__src">
+          <span class="klipp-label">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html">anthropic.com · Building effective agents ¶3</a>
+          <a class="srcpill" href="klipp-02-card-detail.html">hamel.dev · Your AI product needs evals</a>
+        </div>
+      </article>
+
+      <!-- 折叠未变更 -->
+      <div class="fold" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--color-icon-silent)"><path d="M6 9l6 6 6-6"/></svg>
+        <span class="fold__t">… 5 段未变更（方法与实践 · 案例与证据）</span>
+      </div>
+      <div hidden>
+        <p class="e-body" style="color:var(--color-fg-muted)">「先做小样本人工评审」「Cubox 与 Karakeep 链路差异」「Prompt caching 定价结构」等条目未变化。</p>
+      </div>
+
+      <!-- 变更 3：新增块 -->
+      <article class="chb block--added">
+        <div class="chb__head">
+          <h3 class="e-h3">三类编排模式的失败成本对比</h3>
+          <span class="chip chip--add">新增</span>
+        </div>
+        <p class="e-body">链式 workflow 的失败成本最低但表达力有限；带路由的 workflow 在保持可测试性的同时覆盖多分支；自主 agent 表达力最强但失败定位成本最高。选择顺序应当从左到右，只在前者明确不够用时才右移一档。</p>
+        <div class="chb__src">
+          <span class="klipp-label">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html">anthropic.com · Building effective agents ¶11</a>
+        </div>
+      </article>
+
+      <!-- 折叠未变更 -->
+      <div class="fold" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--color-icon-silent)"><path d="M6 9l6 6 6-6"/></svg>
+        <span class="fold__t">… 3 段未变更（分歧与待验证 · 待裁定项保持原状）</span>
+      </div>
+      <div hidden>
+        <p class="e-body" style="color:var(--color-fg-muted)">「长上下文注入 vs 分块 RAG」分歧与「LLM-as-a-Judge」待验证项在本次更新中未被处理，仍等待人工裁定。</p>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div style="max-width:1240px;margin-inline:auto;padding:0 var(--space-6) var(--space-12)">
+  <div class="restore">
+    <div class="restore__body">
+      <span class="restore__t">恢复到 v5</span>
+      <span class="restore__d">恢复后将撤销 2 条新增知识与 1 处修订，v6 会被保留在版本历史中可再次恢复。受影响的 3 个知识块共有 5 处来源引用，恢复后引用关系一并回退。已裁定的分歧不受影响。</span>
+    </div>
+    <button class="btn btn--secondary" type="button">预览恢复结果</button>
+    <button class="btn btn--primary" type="button">恢复此版本</button>
+  </div>
+</div>
+
+</body>
+</html>

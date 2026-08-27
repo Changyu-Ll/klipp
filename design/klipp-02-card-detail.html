@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klipp · 卡片详情</title>
+<link rel="stylesheet" href="klipp-design-tokens.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--color-bg-canvas); font-family: var(--font-family-utility); color: var(--color-fg-body); overflow: hidden; }
+a { color: inherit; text-decoration: none; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+.app { display: flex; height: 100vh; }
+
+/* ---- 底层：左栏卡片流（被抽屉遮挡的上下文） --------------------------- */
+.bg { flex: 1; min-width: 0; height: 100vh; overflow: hidden; }
+.bg__bar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.bg__bar .input { flex: 1; }
+.bgcard { display: grid; grid-template-columns: 18px 1fr; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-bg-panel); border-block-end: var(--border-hairline) solid var(--color-border-subtle); min-height: var(--size-card-h); }
+.bgcard.is-selected { background: var(--color-bg-subtle); }
+.bgcard.is-selected::before { content: ""; position: absolute; }
+.bgcard__fav { width: 18px; height: 18px; margin-block-start: 2px; display: grid; place-items: center; border-radius: 3px; background: var(--color-bg-subtle); border: var(--border-hairline) solid var(--color-border-subtle); font-family: var(--font-family-mono); font-size: 9.5px; font-weight: 600; color: var(--color-fg-secondary); }
+.bgcard__body { min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.bgcard__t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bgcard__s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg-secondary); }
+.bgcard__f { display: flex; align-items: center; gap: var(--space-2); margin-block-start: 2px; }
+.bgcard__spacer { flex: 1; }
+.scrim { position: fixed; inset: 0; background: var(--color-bg-scrim); z-index: var(--z-scrim); }
+
+/* ---- 抽屉（唯一允许 box-shadow 的地方） ------------------------------- */
+.drawer {
+  position: fixed; inset-block: 0; inset-inline-end: 0;
+  width: 720px;
+  z-index: var(--z-overlay);
+  display: flex; flex-direction: column;
+  background: var(--color-bg-overlay);
+  box-shadow: var(--shadow-overlay);
+}
+.drawer__head { flex: 0 0 auto; padding: var(--space-4) var(--space-8); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.drawer__topline { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-3); }
+.drawer__topline-spacer { flex: 1; }
+.drawer__close { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: none; border-radius: var(--radius-btn); color: var(--color-icon-default); cursor: pointer; }
+.drawer__close:hover { background: var(--color-bg-subtle); }
+.drawer__title { margin: 0; font-family: var(--font-family-editorial); font-size: var(--type-r-h1-size); font-weight: var(--type-r-h1-weight); line-height: var(--type-r-h1-lh); letter-spacing: var(--type-r-h1-ls); color: var(--color-fg-primary); }
+.drawer__urlrow { display: flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); flex-wrap: wrap; }
+.drawer__url { font-family: var(--font-family-mono); font-size: 11px; color: var(--color-fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px; }
+.drawer__url:hover { color: var(--color-state-enrich-fg); }
+.drawer__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-8) var(--space-8); }
+
+.sec { margin-block-start: var(--space-6); }
+.sec__head { display: flex; align-items: center; gap: var(--space-2); padding-block-end: var(--space-2); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.sec__spacer { flex: 1; }
+
+/* 摘要三级 */
+.sum { margin-block-start: var(--space-3); }
+.sum__lead { font-family: var(--font-family-editorial); font-size: var(--type-r-h3-size); font-weight: var(--type-r-h3-weight); line-height: 1.55; color: var(--color-fg-primary); max-width: var(--measure-panel); margin: 0 0 var(--space-3); }
+.sum__body { font-family: var(--font-family-editorial); font-size: var(--type-r-body-size); line-height: var(--type-r-body-lh); color: var(--color-fg-body); max-width: var(--measure-panel); margin: 0; }
+
+/* 干货要点：每条挂原文依据角标 */
+.pt { display: flex; gap: var(--space-3); padding-block: var(--space-3); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.pt__n { flex: 0 0 auto; font-family: var(--font-family-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--color-fg-silent); padding-block-start: 5px; width: 18px; }
+.pt__body { flex: 1; min-width: 0; }
+.pt__text { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-body); margin: 0; max-width: var(--measure-panel); }
+
+/* 标签三行分组 */
+.tagrow { display: flex; align-items: baseline; gap: var(--space-3); padding-block: var(--space-2); }
+.tagrow__k { flex: 0 0 92px; }
+.tagrow__v { flex: 1; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
+/* 快照区 */
+.snap { display: grid; grid-template-columns: 200px 1fr; gap: var(--space-4); margin-block-start: var(--space-3); }
+.snap__thumb { height: 128px; display: grid; place-items: center; gap: 5px; background: var(--color-bg-subtle); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-card); font-family: var(--font-family-mono); font-size: 10px; color: var(--color-fg-silent); text-align: center; padding: var(--space-2); }
+.snap__meta { display: flex; flex-direction: column; gap: var(--space-2); }
+.snap__row { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+.snap__row-k { flex: 0 0 76px; }
+.snap__acts { display: flex; gap: var(--space-2); margin-block-start: auto; }
+
+/* 知识库贡献 */
+.contrib { margin-block-start: var(--space-3); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-panel); overflow: hidden; }
+.contrib__head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-state-add-bleed); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.contrib__head-spacer { flex: 1; }
+.contrib__item { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-block-end: var(--border-hairline) solid var(--color-border-subtle); background: var(--color-bg-panel); }
+.contrib__item:last-child { border-block-end: 0; }
+.contrib__body { flex: 1; min-width: 0; }
+.contrib__t { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: 1.5; color: var(--color-fg-primary); margin: 0 0 3px; }
+.contrib__go { flex: 0 0 auto; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 底层上下文 -->
+  <div class="bg">
+    <div class="bg__bar">
+      <input class="input" type="url" placeholder="粘贴链接，回车即存" aria-label="粘贴链接" disabled>
+      <span class="u-meta"><span class="klipp-num">4</span> / 今日已存</span>
+    </div>
+    <div class="klipp-col-utility" style="padding:0">
+      <div class="bgcard is-selected">
+        <div class="bgcard__fav">A</div>
+        <div class="bgcard__body">
+          <span class="u-meta">anthropic.com · 刚刚完成</span>
+          <span class="u-title bgcard__t">Building effective agents：从 workflow 到 agent 的取舍</span>
+          <span class="bgcard__s">多数场景下可组合的 workflow 已经够用。</span>
+          <div class="bgcard__f"><span class="tag tag--topic">Agent 编排</span><div class="bgcard__spacer"></div><span class="chip chip--add">ADD ×2</span></div>
+        </div>
+      </div>
+      <div class="bgcard">
+        <div class="bgcard__fav">A</div>
+        <div class="bgcard__body">
+          <span class="u-meta">applied-llms.org · 2 小时前</span>
+          <span class="u-title bgcard__t">What We Learned from a Year of Building with LLMs</span>
+          <span class="bgcard__s">一年实践的教训集合：评测先行、把提示词当代码管理。</span>
+          <div class="bgcard__f"><span class="tag tag--topic">Eval 驱动迭代</span><div class="bgcard__spacer"></div><span class="chip chip--add">ADD ×3</span></div>
+        </div>
+      </div>
+      <div class="bgcard">
+        <div class="bgcard__fav">K</div>
+        <div class="bgcard__body">
+          <span class="u-meta">kipp.ly · 昨天</span>
+          <span class="u-title bgcard__t">Transformer Inference Arithmetic</span>
+          <span class="bgcard__s">解码阶段受显存带宽而非算力约束。</span>
+          <div class="bgcard__f"><span class="tag tag--topic">显存优化</span><div class="bgcard__spacer"></div><span class="chip chip--enrich">ENRICH ×1</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scrim" role="presentation"></div>
+
+  <!-- ---------- 抽屉：卡片详情 ---------- -->
+  <aside class="drawer" aria-label="卡片详情">
+
+    <header class="drawer__head">
+      <div class="drawer__topline">
+        <span class="chip chip--add">ADD ×2</span>
+        <span class="chip chip--enrich">ENRICH ×1</span>
+        <span class="u-status" style="color:var(--color-fg-muted)">全部完成</span>
+        <div class="drawer__topline-spacer"></div>
+        <a class="drawer__close" href="klipp-01-workbench.html" title="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </a>
+      </div>
+
+      <h1 class="drawer__title">Building effective agents：从 workflow 到 agent 的取舍</h1>
+
+      <div class="drawer__urlrow">
+        <a class="drawer__url" href="#">https://www.anthropic.com/engineering/building-effective-agents</a>
+        <span class="u-meta">·</span>
+        <span class="u-meta">抓取于 今日 14:31:08</span>
+        <span class="u-meta">·</span>
+        <span class="u-meta">正文 4,820 字</span>
+      </div>
+    </header>
+
+    <div class="drawer__body">
+
+      <!-- ===== 摘要 ===== -->
+      <section class="sec">
+        <div class="sec__head">
+          <span class="klipp-label">AI 摘要</span>
+          <div class="sec__spacer"></div>
+          <span class="conf conf--high"><span class="conf__pct">91%</span><span class="conf__track"><span class="conf__fill" style="width:91%;display:block"></span></span></span>
+          <button class="btn btn--quiet btn--sm" type="button">重新生成</button>
+        </div>
+        <div class="sum">
+          <p class="sum__lead">先问「步骤能否枚举」，再决定要不要 agent。</p>
+          <p class="sum__body">文章把 LLM 应用的编排形态分为可组合的 workflow 与自主 agent 两类，并主张多数生产场景用 workflow 即可满足。判断标准不是任务难度，而是所需步骤能否被预先枚举——能枚举就用固定路径，因为可预测、可测试、成本可控；不能枚举且失败可廉价回滚时，才值得引入 agent 的自主性。</p>
+        </div>
+      </section>
+
+      <!-- ===== 干货要点：每条挂原文依据角标 ===== -->
+      <section class="sec">
+        <div class="sec__head">
+          <span class="klipp-label">干货要点</span>
+          <div class="sec__spacer"></div>
+          <span class="u-meta">5 条 · 每条可回原文核验</span>
+        </div>
+
+        <div class="pt">
+          <span class="pt__n">01</span>
+          <div class="pt__body">
+            <p class="pt__text">当任务所需步骤可以被预先枚举时，用固定 workflow 组合即可；只有边界不可枚举时才需要 agent。<span class="cite cite--para">¶7</span></p>
+          </div>
+        </div>
+
+        <div class="pt">
+          <span class="pt__n">02</span>
+          <div class="pt__body">
+            <p class="pt__text">链式、路由式与自主式三种编排的失败定位成本依次上升，选择应从最简一档开始，只在明确不够用时右移。<span class="cite cite--para">¶11</span></p>
+          </div>
+        </div>
+
+        <div class="pt">
+          <span class="pt__n">03</span>
+          <div class="pt__body">
+            <p class="pt__text">agent 的自主性只在「失败可被廉价回滚」的前提下才是安全的，否则不确定性成本会转移给用户。<span class="cite cite--para">¶9</span></p>
+          </div>
+        </div>
+
+        <div class="pt">
+          <span class="pt__n">04</span>
+          <div class="pt__body">
+            <p class="pt__text">复杂框架往往在早期掩盖问题；建议先用直接的模型调用把链路跑通，再评估是否需要抽象层。<span class="cite cite--para">¶3</span></p>
+          </div>
+        </div>
+
+        <div class="pt">
+          <span class="pt__n">05</span>
+          <div class="pt__body">
+            <p class="pt__text">工具设计的质量对 agent 表现的影响大于提示词微调，工具的输入输出应当像给人用的 API 一样清晰。<span class="cite cite--para">¶14</span></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 分类与三类标签 ===== -->
+      <section class="sec">
+        <div class="sec__head">
+          <span class="klipp-label">分类与标签</span>
+          <div class="sec__spacer"></div>
+          <button class="btn btn--quiet btn--sm" type="button">编辑</button>
+        </div>
+
+        <div class="tagrow">
+          <span class="u-meta tagrow__k">主类别</span>
+          <div class="tagrow__v">
+            <span class="tag tag--topic" style="font-weight:500">AI 产品设计与 Agent 落地</span>
+            <span class="conf conf--high"><span class="conf__pct">88%</span><span class="conf__track"><span class="conf__fill" style="width:88%;display:block"></span></span></span>
+            <span class="tag__origin">AI</span>
+          </div>
+        </div>
+
+        <div class="tagrow">
+          <span class="u-meta tagrow__k">主题对象</span>
+          <div class="tagrow__v">
+            <span class="tag tag--topic">Agent 编排<span class="tag__origin">AI</span></span>
+            <span class="tag tag--topic">工具设计<span class="tag__origin">AI</span></span>
+          </div>
+        </div>
+
+        <div class="tagrow">
+          <span class="u-meta tagrow__k">知识形态</span>
+          <div class="tagrow__v">
+            <span class="tag tag--form">方法论<span class="tag__origin">AI</span></span>
+            <span class="tag tag--form">观点<span class="tag__origin">已修改</span></span>
+          </div>
+        </div>
+
+        <div class="tagrow">
+          <span class="u-meta tagrow__k">使用场景</span>
+          <div class="tagrow__v">
+            <span class="tag tag--use">产品设计</span>
+            <span class="tag tag--use">方案评审</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 快照 ===== -->
+      <section class="sec">
+        <div class="sec__head">
+          <span class="klipp-label">快照</span>
+          <div class="sec__spacer"></div>
+          <span class="u-meta">原页面失效后仍可查看</span>
+        </div>
+        <div class="snap">
+          <div class="snap__thumb">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 13h7"/><path d="M7 16h10"/></svg>
+            <span>首屏截图<br>1440 × 900</span>
+          </div>
+          <div class="snap__meta">
+            <div class="snap__row"><span class="snap__row-k">抓取方式</span><span class="klipp-num">HTTP 直取</span></div>
+            <div class="snap__row"><span class="snap__row-k">抓取时间</span><span>今日 14:31:08</span></div>
+            <div class="snap__row"><span class="snap__row-k">内容哈希</span><span class="klipp-num">a4f2…9c1e</span></div>
+            <div class="snap__row"><span class="snap__row-k">快照版本</span><span class="klipp-num">v1</span></div>
+            <div class="snap__acts">
+              <button class="btn btn--secondary btn--sm" type="button">查看正文快照</button>
+              <button class="btn btn--quiet btn--sm" type="button">查看原页面</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 本卡对知识库的贡献 ===== -->
+      <section class="sec">
+        <div class="sec__head">
+          <span class="klipp-label">本卡对知识库的贡献</span>
+          <div class="sec__spacer"></div>
+          <span class="u-meta">AI 产品设计与 Agent 落地 · v6</span>
+        </div>
+
+        <div class="contrib">
+          <div class="contrib__head">
+            <span class="chip chip--add">ADD ×2</span>
+            <span class="chip chip--enrich">ENRICH ×1</span>
+            <div class="contrib__head-spacer"></div>
+            <span class="u-meta">DUPLICATE ×1 · IGNORE ×1 未展示</span>
+          </div>
+
+          <div class="contrib__item">
+            <span class="chip chip--add">ADD</span>
+            <div class="contrib__body">
+              <p class="contrib__t">workflow 与 agent 的选择边界</p>
+              <span class="u-meta">写入「核心知识」· 依据 ¶7</span>
+            </div>
+            <a class="btn btn--quiet btn--sm contrib__go" href="klipp-06-knowledge-base.html#s-core">查看</a>
+          </div>
+
+          <div class="contrib__item">
+            <span class="chip chip--add">ADD</span>
+            <div class="contrib__body">
+              <p class="contrib__t">三类编排模式的失败成本对比</p>
+              <span class="u-meta">写入「方法与实践」· 依据 ¶11</span>
+            </div>
+            <a class="btn btn--quiet btn--sm contrib__go" href="klipp-06-knowledge-base.html#s-method">查看</a>
+          </div>
+
+          <div class="contrib__item">
+            <span class="chip chip--enrich">ENRICH</span>
+            <div class="contrib__body">
+              <p class="contrib__t">为「Eval 驱动迭代」补充前置条件</p>
+              <span class="u-meta">追加适用条件 · 依据 ¶3</span>
+            </div>
+            <a class="btn btn--quiet btn--sm contrib__go" href="klipp-06-knowledge-base.html#s-core">查看</a>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </aside>
+</div>
+
+</body>
+</html>

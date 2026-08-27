@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klipp · 低置信度分类待确认</title>
+<link rel="stylesheet" href="klipp-design-tokens.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg-canvas); font-family: var(--font-family-utility); color: var(--color-fg-body); }
+a { color: inherit; text-decoration: none; }
+
+.topbar { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-3); height: 52px; padding-inline: var(--space-6); background: var(--color-bg-panel); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.topbar__back { display: inline-flex; align-items: center; gap: 5px; font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+.topbar__back:hover { color: var(--color-fg-primary); }
+.topbar__spacer { flex: 1; }
+.topbar__crumb { font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+
+.wrap { max-width: 880px; margin-inline: auto; padding: var(--space-8) var(--space-6) var(--space-12); }
+
+/* ---- 头部 -------------------------------------------------------------- */
+.hd { padding-block-end: var(--space-4); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.hd__eyebrow { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); }
+.hd__title { margin: 0; font-family: var(--font-family-editorial); font-size: var(--type-r-h1-size); font-weight: var(--type-r-h1-weight); line-height: var(--type-r-h1-lh); letter-spacing: var(--type-r-h1-ls); color: var(--color-fg-primary); }
+.hd__sub { margin: var(--space-2) 0 0; max-width: 640px; font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-secondary); }
+
+/* ---- 卡片摘要（供用户判断） -------------------------------------------- */
+.brief { display: grid; grid-template-columns: 20px 1fr; gap: var(--space-3); margin-block-start: var(--space-6); padding: var(--space-4); background: var(--color-bg-panel); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-panel); }
+.brief__fav { width: 20px; height: 20px; margin-block-start: 2px; display: grid; place-items: center; border-radius: 3px; background: var(--color-bg-subtle); border: var(--border-hairline) solid var(--color-border-subtle); font-family: var(--font-family-mono); font-size: 10px; font-weight: 600; color: var(--color-fg-secondary); }
+.brief__body { min-width: 0; }
+.brief__src { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); }
+.brief__t { display: block; font-size: var(--type-r-h3-size); font-weight: var(--type-r-h3-weight); font-family: var(--font-family-editorial); line-height: 1.45; color: var(--color-fg-primary); margin-block-end: var(--space-2); }
+.brief__s { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-body); margin: 0 0 var(--space-3); max-width: var(--measure-panel); }
+.brief__pts { margin: 0; padding: 0; list-style: none; border-block-start: var(--border-hairline) solid var(--color-border-subtle); padding-block-start: var(--space-3); }
+.brief__pt { display: flex; gap: var(--space-2); font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: 1.6; color: var(--color-fg-secondary); margin-block-end: var(--space-2); }
+.brief__pt-n { font-family: var(--font-family-mono); font-size: 10px; color: var(--color-fg-silent); padding-block-start: 4px; }
+
+/* ---- 候选类别 ---------------------------------------------------------- */
+.sec { margin-block-start: var(--space-8); }
+.sec__head { display: flex; align-items: center; gap: var(--space-2); padding-block-end: var(--space-3); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.sec__spacer { flex: 1; }
+
+.opt { display: grid; grid-template-columns: 18px 1fr auto; gap: var(--space-3); align-items: start; width: 100%; padding: var(--space-4); margin-block-start: var(--space-3); background: var(--color-bg-panel); border: var(--border-hairline) solid var(--color-border-interactive); border-radius: var(--radius-panel); cursor: pointer; text-align: start; transition: background-color var(--motion-hover) var(--ease-standard), border-color var(--motion-hover) var(--ease-standard); }
+.opt:hover { background: var(--color-bg-subtle); }
+.opt.is-top { border-color: var(--color-state-conflict-solid); border-width: var(--border-marker); }
+.opt__radio { width: 16px; height: 16px; margin-block-start: 2px; border-radius: 50%; border: var(--border-marker) solid var(--color-border-interactive); }
+.opt.is-top .opt__radio { border-color: var(--color-state-conflict-solid); box-shadow: inset 0 0 0 3px var(--color-bg-panel), inset 0 0 0 9px var(--color-state-conflict-solid); }
+.opt__body { min-width: 0; }
+.opt__name { display: block; font-size: var(--type-l-title-size); font-weight: var(--type-l-title-weight); line-height: var(--type-l-title-lh); color: var(--color-fg-primary); margin-block-end: 3px; }
+.opt__meta { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); }
+.opt__why { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-secondary); margin: 0; max-width: var(--measure-quote); }
+.opt__conf { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding-block-start: 2px; }
+
+/* ---- 新建类别 ---------------------------------------------------------- */
+.newcat { display: flex; align-items: center; gap: var(--space-3); margin-block-start: var(--space-3); padding: var(--space-4); background: var(--color-bg-panel); border: var(--border-hairline) dashed var(--color-border-interactive); border-radius: var(--radius-panel); }
+.newcat__body { flex: 1; }
+.newcat__t { display: block; font-size: var(--type-l-title-size); font-weight: var(--type-l-title-weight); color: var(--color-fg-primary); margin-block-end: var(--space-2); }
+.newcat .input { height: var(--size-btn-h-md); font-size: var(--type-l-summary-size); }
+
+/* ---- 提示与操作 -------------------------------------------------------- */
+.hint { display: flex; align-items: flex-start; gap: var(--space-2); margin-block-start: var(--space-6); padding: var(--space-3) var(--space-4); background: var(--color-state-conflict-bleed); border: var(--border-hairline) solid var(--color-state-conflict-border); border-radius: var(--radius-panel); }
+.hint__t { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-state-conflict-text); margin: 0; }
+.acts { display: flex; align-items: center; gap: var(--space-3); margin-block-start: var(--space-6); padding-block-start: var(--space-4); border-block-start: var(--border-hairline) solid var(--color-border-subtle); }
+.acts__spacer { flex: 1; }
+.acts__note { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); color: var(--color-fg-muted); max-width: 420px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="topbar__back" href="klipp-01-workbench.html">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+    返回工作台
+  </a>
+  <span class="topbar__crumb">收件箱 / 待分类确认</span>
+  <div class="topbar__spacer"></div>
+  <span class="u-meta">待确认 <span class="klipp-num">1</span> / <span class="klipp-num">1</span></span>
+</header>
+
+<div class="wrap">
+
+  <div class="hd">
+    <div class="hd__eyebrow">
+      <span class="chip chip--conflict">待分类确认</span>
+      <span class="klipp-label">最高置信度 62% · 低于自动落类阈值 80%</span>
+    </div>
+    <h1 class="hd__title">这张卡片的主类别需要你确认</h1>
+    <p class="hd__sub">AI 给出了 3 个候选类别，但最高置信度未达到自动落类的门槛。系统没有自动新建类别，也没有强行归入最相近的一类——请你决定。</p>
+  </div>
+
+  <!-- ---------- 卡片摘要 ---------- -->
+  <div class="brief">
+    <div class="brief__fav">N</div>
+    <div class="brief__body">
+      <div class="brief__src">
+        <span class="u-meta">nowcoder.com</span>
+        <span class="u-meta">·</span>
+        <span class="u-meta">抓取于 今日 15:02</span>
+        <span class="u-meta">·</span>
+        <span class="u-meta">正文 2,140 字</span>
+      </div>
+      <span class="brief__t">2027 届提前批时间线与各厂节奏整理</span>
+      <p class="brief__s">按批次汇总各厂提前批开启与截止时间，含面试轮次安排与发放节奏；文中同时讨论了 AI 相关岗位与传统研发岗在筛选标准上的差异，并给出简历投递优先级建议。</p>
+      <ul class="brief__pts">
+        <li class="brief__pt"><span class="brief__pt-n">01</span><span>提前批多在 6–8 月开启，与正式批的简历库通常不互通。</span></li>
+        <li class="brief__pt"><span class="brief__pt-n">02</span><span>AI 岗位普遍增加一轮技术方案讨论，考察对评测与数据链路的理解。</span></li>
+        <li class="brief__pt"><span class="brief__pt-n">03</span><span>建议按「目标岗位匹配度」而非「公司排名」决定投递顺序。</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ---------- 候选类别 ---------- -->
+  <section class="sec">
+    <div class="sec__head">
+      <span class="klipp-label">AI 候选类别</span>
+      <div class="sec__spacer"></div>
+      <span class="u-meta">按置信度排序</span>
+    </div>
+
+    <button class="opt is-top" type="button">
+      <span class="opt__radio"></span>
+      <span class="opt__body">
+        <span class="opt__name">2027 秋招 · AI 产品 / Infra</span>
+        <span class="opt__meta">
+          <span class="u-meta">已有 14 条知识 · 6 张来源卡片</span>
+        </span>
+        <p class="opt__why">正文大量出现「提前批」「简历投递」「面试轮次」，且明确讨论 AI 岗位的筛选差异，与该类别既有的岗位画像与时间线条目主题一致。</p>
+      </span>
+      <span class="opt__conf">
+        <span class="conf conf--low"><span class="conf__pct">62%</span></span>
+        <span class="conf__track"><span class="conf__fill" style="width:62%;display:block;background:var(--color-state-conflict-solid)"></span></span>
+      </span>
+    </button>
+
+    <button class="opt" type="button">
+      <span class="opt__radio"></span>
+      <span class="opt__body">
+        <span class="opt__name">AI 产品设计与 Agent 落地</span>
+        <span class="opt__meta">
+          <span class="u-meta">已有 21 条知识 · 8 张来源卡片</span>
+        </span>
+        <p class="opt__why">文中「技术方案讨论」「评测与数据链路」等表述与该类别的 Eval 驱动迭代条目有词面重叠，但正文主体是招聘流程而非产品方法，主题匹配度偏低。</p>
+      </span>
+      <span class="opt__conf">
+        <span class="conf"><span class="conf__pct">21%</span></span>
+        <span class="conf__track"><span class="conf__fill" style="width:21%;display:block"></span></span>
+      </span>
+    </button>
+
+    <button class="opt" type="button">
+      <span class="opt__radio"></span>
+      <span class="opt__body">
+        <span class="opt__name">模型评测方法论</span>
+        <span class="opt__meta">
+          <span class="u-meta">已有 18 条知识 · 7 张来源卡片</span>
+        </span>
+        <p class="opt__why">仅因「考察对评测的理解」一句触发，全文无评测方法本身的论述，归入此类会稀释该类别的知识密度。</p>
+      </span>
+      <span class="opt__conf">
+        <span class="conf"><span class="conf__pct">9%</span></span>
+        <span class="conf__track"><span class="conf__fill" style="width:9%;display:block"></span></span>
+      </span>
+    </button>
+
+    <!-- 新建类别 -->
+    <div class="newcat">
+      <div class="newcat__body">
+        <span class="newcat__t">或新建一个类别</span>
+        <input class="input" type="text" placeholder="例如：校招流程与时间线" aria-label="新类别名称">
+      </div>
+      <button class="btn btn--secondary" type="button">新建并归入</button>
+    </div>
+  </section>
+
+  <!-- ---------- 提示 ---------- -->
+  <div class="hint">
+    <p class="hint__t">确认类别后，三类二级标签（主题对象 / 知识形态 / 使用场景）会基于新类别重新生成——标签必须受类别语境约束，因此不能沿用确认前的推荐结果。</p>
+  </div>
+
+  <div class="acts">
+    <span class="acts__note">暂不确认时，卡片保留在收件箱的「待我处理」中，正文与快照已完整保存，不会丢失。</span>
+    <div class="acts__spacer"></div>
+    <a class="btn btn--quiet" href="klipp-01-workbench.html">暂不确认</a>
+    <button class="btn btn--primary" type="button">确认类别并生成标签</button>
+  </div>
+
+</div>
+
+</body>
+</html>

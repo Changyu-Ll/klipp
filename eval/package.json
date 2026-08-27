@@ -1,0 +1,21 @@
+{
+  "name": "klipp-eval",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Klipp 知识判定五分类评测：评测集、Judge Prompt、跑批与打分脚本",
+  "scripts": {
+    "precheck": "node precheck.mjs",
+    "eval": "node run-eval.mjs",
+    "eval:smoke": "node run-eval.mjs --limit 2",
+    "eval:resume": "node run-eval.mjs --resume",
+    "score": "node score.mjs"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.5.0",
+    "jsdom": "^24.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

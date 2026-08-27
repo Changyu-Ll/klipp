@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="owuHyse09O0VWCkXQ3zPsf">
+<head data-page-node-id="2z8YkADHTsa3lfQ17VcttD">
+<meta charset="UTF-8" data-page-node-id="3Fp6vlpWKecQsJRjdjIssw">
+<meta name="viewport" content="width=device-width, initial-scale=1" data-page-node-id="1jCaLpcYEWNOAXDQBQLSm3">
+<title>Klipp · 类别知识库全页</title>
+<link rel="stylesheet" href="klipp-design-tokens.css" data-page-node-id="6hPjbBCuul9BLIGjbViPZu">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--color-bg-canvas);
+  font-family: var(--font-family-utility);
+  color: var(--color-fg-body);
+}
+a { color: inherit; text-decoration: none; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+/* ---- 顶栏 -------------------------------------------------------------- */
+.topbar {
+  position: sticky; top: 0; z-index: var(--z-sticky);
+  display: flex; align-items: center; gap: var(--space-3);
+  height: 52px;
+  padding-inline: var(--space-6);
+  background: var(--color-bg-panel);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.topbar__back { display: inline-flex; align-items: center; gap: 5px; font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+.topbar__back:hover { color: var(--color-fg-primary); }
+.topbar__spacer { flex: 1; }
+.topbar__crumb { font-size: var(--type-l-meta-size); color: var(--color-fg-muted); }
+
+/* ---- 页面骨架：锚点导航 + 文档主体 ------------------------------------ */
+.page { display: grid; grid-template-columns: 232px 1fr; gap: var(--space-12); max-width: 1160px; margin-inline: auto; padding: var(--space-8) var(--space-6) var(--space-12); }
+
+/* 锚点导航（工具侧，故用 utility 尺度） */
+.toc { position: sticky; top: calc(52px + var(--space-8)); align-self: start; font-family: var(--font-family-utility); }
+.toc__label { display: block; margin-block-end: var(--space-3); }
+.toc__link {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: 5px var(--space-2);
+  border-radius: var(--radius-chip);
+  font-size: var(--type-l-summary-size);
+  line-height: var(--type-l-summary-lh);
+  color: var(--color-fg-secondary);
+  border-inline-start: var(--border-marker) solid transparent;
+}
+.toc__link:hover { background: var(--color-bg-subtle); }
+.toc__link.is-active { border-inline-start-color: var(--color-state-add-solid); color: var(--color-fg-primary); font-weight: 500; background: var(--color-bg-subtle); }
+.toc__n { font-family: var(--font-family-mono); font-size: 10px; color: var(--color-fg-silent); margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.toc__meta { margin-block-start: var(--space-6); padding-block-start: var(--space-3); border-block-start: var(--border-hairline) solid var(--color-border-subtle); }
+.toc__row { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--type-l-meta-size); color: var(--color-fg-muted); line-height: 1.9; }
+.toc__row-k { flex: 1; }
+.toc__acts { display: flex; flex-direction: column; gap: var(--space-2); margin-block-start: var(--space-4); }
+
+/* 文档主体（Editorial） */
+.doc { background: var(--color-bg-panel); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-panel); padding: var(--space-12) var(--space-8); }
+.doc__head { padding-block-end: var(--space-4); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.doc__titlerow { display: flex; align-items: baseline; gap: var(--space-3); }
+.doc__titlerow .e-h1 { flex: 1; }
+.doc__metarow { display: flex; align-items: center; gap: var(--space-3); margin-block-start: var(--space-2); }
+
+/* 知识块 */
+.kblock { margin-block-end: var(--rhythm-block); }
+.kblock__head { display: flex; align-items: baseline; gap: var(--space-2); }
+.kblock__head .e-h3 { flex: 1; }
+.srcline { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-block-start: calc(-1 * var(--space-2)); }
+.srcline__lbl { font-family: var(--font-family-mono); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-fg-silent); }
+.srcpill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px var(--space-2);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+.srcpill:hover { border-color: var(--color-border-interactive); color: var(--color-fg-primary); }
+
+/* 分歧与待验证：双向并列，不折叠 */
+.dispute { border: var(--border-hairline) solid var(--color-state-conflict-border); border-radius: var(--radius-panel); overflow: hidden; margin-block-end: var(--rhythm-block); }
+.dispute__head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-state-conflict-bleed); border-block-end: var(--border-hairline) solid var(--color-state-conflict-border); }
+.dispute__topic { flex: 1; font-family: var(--font-family-editorial); font-size: var(--type-r-h3-size); font-weight: var(--type-r-h3-weight); line-height: 1.4; color: var(--color-state-conflict-text); }
+.dispute__cols { display: grid; grid-template-columns: 1fr 1px 1fr; }
+.dispute__col { padding: var(--space-4); }
+.dispute__vline { background: var(--color-border-subtle); }
+.dispute__side { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); }
+.dispute__foot { padding: var(--space-3) var(--space-4); background: var(--color-bg-subtle); border-block-start: var(--border-hairline) solid var(--color-border-subtle); }
+.dispute__cta { display: flex; align-items: center; gap: var(--space-3); margin-block-start: var(--space-3); }
+.dispute .e-body, .dispute .e-quote { max-width: none; }
+
+/* 待验证项 */
+.pending-item { border-inline-start: var(--border-marker) solid var(--color-state-conflict-border); padding-inline-start: var(--space-3); margin-block-end: var(--space-4); }
+
+/* 最近更新 */
+.upd { display: flex; gap: var(--space-3); padding-block: var(--space-3); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.upd__body { flex: 1; min-width: 0; }
+.upd__time { flex: 0 0 auto; font-family: var(--font-family-mono); font-size: 10.5px; color: var(--color-fg-silent); padding-block-start: 3px; }
+
+.doc .e-body, .doc p { max-width: var(--measure-fullpage); }
+.callout { background: var(--color-state-add-bleed); border-inline-start: var(--border-marker) solid var(--color-state-add-solid); padding: var(--space-3) var(--space-4); border-radius: 0 var(--radius-chip) var(--radius-chip) 0; margin-block: var(--space-3); }
+.callout .e-body { margin-block-end: 0; max-width: none; }
+
+/* ---- 窄屏降级（≤1280px）------------------------------------------------
+   知识库全页的行宽是「可引用文档质感」的第一变量，必须优先保住。
+   232px 锚点导航 + 48px 间距在窄屏会把正文压到行宽下界以下，
+   故先收窄间距，再在更窄时收起导航为横向锚点条。
+   分歧区双列同理改堆叠。
+   ---------------------------------------------------------------------- */
+@media (max-width: 1280px) {
+  .page { grid-template-columns: 200px 1fr; gap: var(--space-6); }
+  .dispute__cols { grid-template-columns: 1fr; }
+  .dispute__vline { height: 1px; }
+}
+@media (max-width: 1080px) {
+  .page { grid-template-columns: 1fr; }
+  .toc { position: static; }
+}
+</style>
+</head>
+<body data-page-node-id="PehFeqWWelf3k7KSfCG6yE">
+
+<header class="topbar" data-page-node-id="bnVf16NV0CuOzG1ScGlCTS">
+  <a class="topbar__back" href="klipp-01-workbench.html" data-page-node-id="kR7M0HnaZmODCrrRLGEDCL">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="8kZktH3O8JhR3kXHkRX8ct"><path d="M15 6l-6 6 6 6" data-page-node-id="RoYbIP4HJuFSEW3xbtSkeo"/></svg>
+    返回工作台
+  </a>
+  <span class="topbar__crumb" data-page-node-id="E3k4Bp0g08BceIrWP7wPwR">知识库 / AI 产品设计与 Agent 落地</span>
+  <div class="topbar__spacer" data-page-node-id="Jl1Dm4Ph9JVAwxVqg9AGRW"></div>
+  <a class="btn btn--secondary btn--sm" href="klipp-07-version-diff.html" data-page-node-id="yrFFn6wspyPcSnTgBCG062">版本历史</a>
+  <button class="btn btn--secondary btn--sm" type="button" data-page-node-id="8ZMaZpOdAvMZGGkwAz56Fe">编辑</button>
+</header>
+
+<div class="page" data-page-node-id="9Tu0XxNOwljZkfZe4hBYvF">
+
+  <!-- ---------- 锚点导航 ---------- -->
+  <nav class="toc" aria-label="章节导航" data-page-node-id="UZBzDjwUtiV3XNKscoIXvD">
+    <span class="klipp-label toc__label" data-page-node-id="l8caRMqOVV7Zwkc2pgFUsg">本页结构</span>
+    <a class="toc__link is-active" href="#s-overview" data-page-node-id="wVAbHAzHkD7fgHrcxDMZV0">类别概览</a>
+    <a class="toc__link" href="#s-core" data-page-node-id="KN6N3f11gs3Owb8zeK8BU4">核心知识 <span class="toc__n" data-page-node-id="W3alfg8f5u0puLAemt2wNm">9</span></a>
+    <a class="toc__link" href="#s-method" data-page-node-id="lCDFC6MPdfeBUZyzxJOAMj">方法与实践 <span class="toc__n" data-page-node-id="8LNnf1Ej3p5ZcoC2fVsWJi">6</span></a>
+    <a class="toc__link" href="#s-case" data-page-node-id="kT2LWKNOhOMp5LzwBcsDiJ">案例与证据 <span class="toc__n" data-page-node-id="tNCzp3WmcKNslH5pKSgdeX">5</span></a>
+    <a class="toc__link" href="#s-dispute" data-page-node-id="q8o8FUARKD5DnUExdUC0PI">分歧与待验证 <span class="toc__n" data-page-node-id="SNfibH7AA0GrQkJuyhsItG">2</span></a>
+    <a class="toc__link" href="#s-recent" data-page-node-id="DryJAQFbsLAvS5Pc6snPDU">最近更新</a>
+
+    <div class="toc__meta" data-page-node-id="bRBJ55sxqaV1GYbEGC22L8">
+      <div class="toc__row" data-page-node-id="T72ClaSmyjUDKwbnjUAa1Z"><span class="toc__row-k" data-page-node-id="IpECD3zhFKhAVwRGQ3TMHP">知识条目</span><span class="klipp-num" data-page-node-id="9rv6gVcvaBUDBDfU2KDEFj">23</span></div>
+      <div class="toc__row" data-page-node-id="Q68U8QIUkQLFe9oaW8QVNi"><span class="toc__row-k" data-page-node-id="sgdpVOvsX6QCRwvp1SBQ67">来源卡片</span><span class="klipp-num" data-page-node-id="F0dWa6PA9bBErAJ9tj1flH">8</span></div>
+      <div class="toc__row" data-page-node-id="IaqToV62a7BQg3HvNnvzHf"><span class="toc__row-k" data-page-node-id="QgBBls4JVjImfmjp7b1oLH">引用覆盖率</span><span class="klipp-num" data-page-node-id="UjMwXMpIm8nTfcfC96eo75">100%</span></div>
+      <div class="toc__row" data-page-node-id="wkb1EsJYONwmPXj2vGOyc5"><span class="toc__row-k" data-page-node-id="wl9Gn755L8OA1lALNtSVMp">待裁定</span><span class="klipp-num" data-page-node-id="hoxoCDAPrvtOp7BAnyqAdO">1</span></div>
+    </div>
+
+    <div class="toc__acts" data-page-node-id="5QWWNq19FEOF0JQRcpcIxJ">
+      <a class="btn btn--secondary btn--sm" href="klipp-03-conflict.html" data-page-node-id="dFlThoySLIHMSlOBys26hW">处理待裁定 1 项</a>
+    </div>
+  </nav>
+
+  <!-- ---------- 文档主体 ---------- -->
+  <main class="klipp-col-editorial is-fullpage doc" aria-label="知识库正文" data-page-node-id="rBrrbaJ0Yc6pBCNoUQ1bDM">
+
+    <header class="doc__head" data-page-node-id="B1YmETl7X1BFt6i8HyjSQ4">
+      <div class="doc__titlerow" data-page-node-id="wGhXyqmv84Sm7cXs5BfqoK">
+        <h1 class="e-h1" data-page-node-id="PxroJX2YEOBhyAnFBq3img">AI 产品设计与 Agent 落地</h1>
+        <span class="klipp-label" data-page-node-id="tA5exlCH9L0D5eztvOiL6A">v6</span>
+      </div>
+      <div class="doc__metarow" data-page-node-id="0OF9Odw4vlfmyJnGCdemxc">
+        <span class="e-meta" data-page-node-id="snzXyQIrC2MPKXHylrmjuO">最后更新 今日 14:32 · 由「Building effective agents」触发</span>
+      </div>
+    </header>
+
+    <!-- ===== 1 类别概览 ===== -->
+    <section id="s-overview" data-page-node-id="fJwUvCMGNMzX9EmakTa5pR">
+      <h2 class="e-h2" data-page-node-id="Xl8nh3uJ9H2aiUrGOMOdQR">类别概览</h2>
+      <p class="e-body" data-page-node-id="W33eZVADtleNZPLBTAJWVN">这一类别汇集了把 LLM 能力落地为可交付产品的判断依据，主线有三条：编排形态的选择（固定 workflow 与自主 agent 的边界）、评测先行的迭代方式（没有 eval 就没有迭代方向）、以及上下文供给策略（检索、长上下文与缓存之间的成本权衡）。8 张来源卡片中有 5 张来自一线实践复盘而非论文，因此结论偏工程取舍，适用条件比普适定律更重要。</p>
+      <p class="e-body" data-page-node-id="olED4F0cscWfb67Gd8Awuz">当前存在 1 项未裁定分歧（上下文供给策略）与 1 项待验证结论，均记录在「分歧与待验证」区，未被自动合并进核心知识。</p>
+    </section>
+
+    <!-- ===== 2 核心知识 ===== -->
+    <section id="s-core" data-page-node-id="UFfY4WYQCRl5rvEaJVQGad">
+      <h2 class="e-h2" data-page-node-id="CF5G6HTSd0dkUyvQnD3L6Q">核心知识</h2>
+
+      <article class="kblock block--added" data-page-node-id="AJBjazBBLKgRhPvK6N871Q">
+        <div class="kblock__head" data-page-node-id="AiT5GaEWE6Gu7qYQo7SiZB">
+          <h3 class="e-h3" data-page-node-id="NAME6REHmPCn39p7FXmGUy">workflow 与 agent 的选择边界</h3>
+          <span class="chip chip--add" data-page-node-id="sYVbnqudDbXGoAlYPjJFZ3">本次新增</span>
+        </div>
+        <p class="e-body" data-page-node-id="iC9CLBh2zUPuiW5mpiG7Qa">当任务所需步骤可以被预先枚举时，用固定 workflow 组合即可，可预测、可测试、成本可控。只有在任务边界不可预先枚举、且单步失败可被廉价回滚时，才值得付出 agent 自主性带来的不确定性代价。把「能不能枚举步骤」作为第一道判据，比讨论用哪个框架更有效。</p>
+        <div class="srcline" data-page-node-id="Qk5BdP9e525LteCQ4gjmTD">
+          <span class="srcline__lbl" data-page-node-id="tvYu0NK2nFLeCwf5aAJ3Mi">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="0xGaBeAKpbFmzdcKsaMDpf">anthropic.com · Building effective agents ¶7</a>
+          <span class="cite" data-page-node-id="u4wT29h5j03KFtqdGY7iu4">1 来源</span>
+        </div>
+      </article>
+
+      <article class="kblock" data-page-node-id="PdG1VKPo4RPykaP8syCH9Y">
+        <div class="kblock__head" data-page-node-id="xf0bWIUxeNPHvNwPHBoRQb">
+          <h3 class="e-h3" data-page-node-id="ct8vCPjCUtnllGt5GShavB">上下文中部信息利用率显著低于首尾</h3>
+        </div>
+        <p class="e-body" data-page-node-id="wGTDXlSHLSx6wZ3baF61Nt">在多文档问答任务中，把正确答案放在上下文中间位置时准确率明显下降，呈 U 形曲线。因此无论采用哪种上下文供给方案，都应避免把关键信息置于长上下文中部。</p>
+        <blockquote class="e-quote" data-page-node-id="1peTgbBr6YQh2vjcITb48O">We find that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts.</blockquote>
+        <div class="srcline" data-page-node-id="HXfJj7lDPnKJRMDCZZFmD7">
+          <span class="srcline__lbl" data-page-node-id="F2E2o3p1w9SbZUBZ1HLTwS">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="iozb2NGLM734xOkkUCHPME">arxiv.org · Lost in the Middle ¶4</a>
+          <span class="cite" data-page-node-id="OOeE7AbdLt97HvwJ6NW43t">2 来源</span>
+        </div>
+      </article>
+
+      <article class="kblock block--enriched" data-page-node-id="ZhVU36bs2kcNUGR6hAa1zK">
+        <div class="kblock__head" data-page-node-id="Mnuol3SD5f9dNQRk2WneBP">
+          <h3 class="e-h3" data-page-node-id="ZLA1iZdGvQzqIo1tVcoiut">Eval 驱动迭代：没有评测集就没有迭代方向</h3>
+          <span class="chip chip--enrich" data-page-node-id="oAmhPUeo8P6XM6dLEyABek">本次补充</span>
+        </div>
+        <p class="e-body" data-page-node-id="GWypkwoKKKiBhbjuJG9gJ7">产品化 LLM 应用的迭代速度取决于评测闭环的质量，而不是模型选择。应先用真实失败样本构建小而准的评测集，再谈提示词优化与模型替换。</p>
+        <div class="callout" data-page-node-id="hCZhQPSgLfetYyOC2UesDp">
+          <p class="e-body" data-page-node-id="BzC2DML4cy3A8d6I04v5jr"><strong data-page-node-id="PUwx3kcwp7phaE0fW7dBfA">本次补充的适用条件：</strong>评测集必须先覆盖真实失败模式。若评测集与线上分布脱节，eval 分数提升不反映线上表现——这也是「线下线上不一致」的最常见原因。</p>
+        </div>
+        <div class="srcline" data-page-node-id="WAeGLC5JoohEHui4LEMs1k">
+          <span class="srcline__lbl" data-page-node-id="zUr1UZQfjozfHkw0LBuXbH">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="1fGA0QIu8yBdg1lbGT8WHE">hamel.dev · Your AI product needs evals</a>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="YvwzT54izoR0AALVBA3Y1u">eugeneyan.com · 线下 eval 与线上表现</a>
+          <span class="cite" data-page-node-id="V3GxWiLB5PxVusrsMUl6iA">3 来源</span>
+        </div>
+      </article>
+
+      <article class="kblock" data-page-node-id="Sbs04BHhiTsJKnNa57e3oX">
+        <div class="kblock__head" data-page-node-id="CKBQ1O4PkYG9LLTH4en7Qg">
+          <h3 class="e-h3" data-page-node-id="SIThLZ1y2j3AcqpltFUFOb">提示词应当按代码方式管理</h3>
+        </div>
+        <p class="e-body" data-page-node-id="DpbXjzGheMCyIVdcL5Ond0">提示词需要版本、变更记录与回归测试。把提示词散落在代码字符串或配置面板里，会让「上周还好用」的问题无法归因。</p>
+        <div class="srcline" data-page-node-id="dq4oqBoz5NO26sqMikbL60">
+          <span class="srcline__lbl" data-page-node-id="RHH8kgnocBnvjOosPymiar">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="4JfXMTU0OvIhNGqaRtlC4k">applied-llms.org · What We Learned ¶12</a>
+          <span class="cite" data-page-node-id="uZ9QhsuUStWVFikHBGbuRr">1 来源</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===== 3 方法与实践 ===== -->
+    <section id="s-method" data-page-node-id="NcvRauZmy1diHuBGRJUE1l">
+      <h2 class="e-h2" data-page-node-id="sujnt4vrvFSvNEg6EtPlgG">方法与实践</h2>
+
+      <article class="kblock block--added" data-page-node-id="sV8VokBgd6dyhBJ0GILr0v">
+        <div class="kblock__head" data-page-node-id="t4jbGRrF2pwUc0taIGoUoS">
+          <h3 class="e-h3" data-page-node-id="ji1PGbeRVbvviLWS0SGebY">三类编排模式的失败成本对比</h3>
+          <span class="chip chip--add" data-page-node-id="WrsHhmff7eEzj12OabMxXE">本次新增</span>
+        </div>
+        <p class="e-body" data-page-node-id="JthFd4UsuYH5GNkEDWWAMM">链式 workflow 的失败成本最低但表达力有限；带路由的 workflow 在保持可测试性的同时覆盖多分支；自主 agent 表达力最强但失败定位成本最高。选择顺序应当是从左到右，只在前者明确不够用时才右移一档。</p>
+        <div class="srcline" data-page-node-id="dUsxqhJSLAvKHnRD6QuMmC">
+          <span class="srcline__lbl" data-page-node-id="EszrrTNDReWsXxpUHjRsCC">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="Jt6KK4XXnjcI33iGnE0d3y">anthropic.com · Building effective agents ¶11</a>
+          <span class="cite" data-page-node-id="h6tGkCh8l8HvlCoB0IUC0F">1 来源</span>
+        </div>
+      </article>
+
+      <article class="kblock" data-page-node-id="TJAJtS6PaGO8GL5Aq4VxCV">
+        <div class="kblock__head" data-page-node-id="E8IYOdCe6HLeZRzjm9FOzx">
+          <h3 class="e-h3" data-page-node-id="Ha6pYvR9rOeEa4JJ6OrsQ9">先做小样本人工评审，再建自动评测</h3>
+        </div>
+        <p class="e-body" data-page-node-id="ywVgMUaymXMeI7CWaMId6I">在自动化评测之前，先人工审阅 50–100 条真实输出并归类失败模式。跳过这一步直接上自动 judge，通常会得到一个测不出真实问题的高分。</p>
+        <div class="srcline" data-page-node-id="ThiL0Lt63T8WEZIUQvgmDa">
+          <span class="srcline__lbl" data-page-node-id="XX2poDI8BvLR5wiOO3BBX0">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="1iqmA6yUECw1PAavV6Ulsa">hamel.dev · Your AI product needs evals</a>
+          <span class="cite" data-page-node-id="n0JysYmh99S3Ryd1EL8PKW">2 来源</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===== 4 案例与证据 ===== -->
+    <section id="s-case" data-page-node-id="vFs2JAV2RUCT92CJ1npvy1">
+      <h2 class="e-h2" data-page-node-id="8qGN7MkQ5OTqGLa73DauTQ">案例与证据</h2>
+
+      <article class="kblock" data-page-node-id="MzE2KeZVPEivlTuqP3C8Uq">
+        <div class="kblock__head" data-page-node-id="BDkVYeTnk9HvTEDMVLl7EJ">
+          <h3 class="e-h3" data-page-node-id="CWqoI2fY7UuXykYTYvG0nC">Cubox 与 Karakeep 的收藏—整理链路差异</h3>
+        </div>
+        <p class="e-body" data-page-node-id="uw5yvn2qR6wUlCXTPBP3UQ">两者都完成了「保存并找回」：Cubox 覆盖跨端收藏、正文解析、快照与 AI 全库问答；Karakeep 以自托管方式覆盖多类型采集、LLM 自动标签与语义搜索。二者的共同止步处是「单篇内容理解」——都不做类别级知识的持续增量综合，这正是 Klipp 的差异化落点。</p>
+        <div class="srcline" data-page-node-id="xfcZGB2R8h9PGts4E3XNbD">
+          <span class="srcline__lbl" data-page-node-id="BB0Uk9U1wvOYQ3AOcWeS9P">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="A9LL9HJh1Sa30QXnXD7j4Z">help.cubox.pro · 功能帮助中心</a>
+          <span class="cite" data-page-node-id="jBfyqmVDo0bAfSoZnld89j">2 来源</span>
+        </div>
+      </article>
+
+      <article class="kblock" data-page-node-id="VN1glYcEC0NZXbVr7XQTKB">
+        <div class="kblock__head" data-page-node-id="5k2wOBVJbK8phVvGZ6Vj26">
+          <h3 class="e-h3" data-page-node-id="CApnAOg1e8EGu1HKZqDXAW">Prompt caching 的定价结构</h3>
+        </div>
+        <p class="e-body" data-page-node-id="sL4cvesSWHxjzDCEU6oDbG">缓存命中的输入 token 按显著折扣计费，且缓存前缀可在多次请求间复用，使重复提交同一长上下文的边际成本大幅下降。这一定价变化是下方分歧的直接触发因素。</p>
+        <div class="srcline" data-page-node-id="AfkRyKq72IzpcgV1biEZWk">
+          <span class="srcline__lbl" data-page-node-id="D2DR1XBQ4PB4oI9Pr6aRrX">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="B541Y6AYEguHBAGkDulbzb">platform.openai.com · Prompt caching</a>
+          <span class="cite" data-page-node-id="Kypo6dwu5gPRgfYIrwoFWc">1 来源</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===== 5 分歧与待验证（不折叠，产品诚实度门面） ===== -->
+    <section id="s-dispute" data-page-node-id="Y7eJwMStkQdCYdnbehtJZk">
+      <h2 class="e-h2" data-page-node-id="FO7dNpcN8f0WVREEYOkWsC">分歧与待验证</h2>
+      <p class="e-body" data-page-node-id="Z0Iy0A47yXLCB7nC6I1oir">此区内容不会被自动合并进核心知识。分歧保留在此直到人工裁定，不会自动消失。</p>
+
+      <div class="dispute" data-page-node-id="jFyE1vVfkEYgygbWehbxSu">
+        <div class="dispute__head" data-page-node-id="HbDBBPSYRbZQQXDx51Enk7">
+          <span class="chip chip--conflict" data-page-node-id="04HSDUxbVo01NfUaxTTAOm">待裁定</span>
+          <span class="dispute__topic" data-page-node-id="9n5OapURO0TU6N5gylnZ13">在中小规模私有语料上，长上下文直接注入能否替代分块 RAG？</span>
+        </div>
+
+        <div class="dispute__cols" data-page-node-id="C4fVdyjROra63561cmqQ8i">
+          <div class="dispute__col" data-page-node-id="NZKpOpjN7lgVSc9WwwD60m">
+            <div class="dispute__side" data-page-node-id="yZr8giCcrdEA3jbO3W3Drs">
+              <span class="klipp-label" data-page-node-id="xOjMl3YMfcz1oCfI8arX99">既有结论</span>
+              <span class="e-meta" data-page-node-id="kf7rL2hLJHOQQNjrqaYLAV">v3 · 已被 4 个知识块引用</span>
+            </div>
+            <p class="e-body" data-page-node-id="tqsDBpU0SEmalJLBkYTaHb">分块检索仍是私有语料问答的默认方案。即使模型标称支持极长上下文，其对上下文中部信息的利用率显著低于首尾，应通过检索把相关片段提到上下文前部，而不是依赖模型自己在长上下文中定位。</p>
+            <blockquote class="e-quote" data-page-node-id="GcpiUNBukLjmj1iTEqkBb9">…significantly degrades when models must access relevant information in the middle of long contexts.</blockquote>
+            <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="U6KjE8UZx2fwZCnpwjFRfl">arxiv.org · Lost in the Middle</a>
+          </div>
+
+          <div class="dispute__vline" role="presentation" data-page-node-id="0xsg2LHLGAo7m5ANjp9Js9"></div>
+
+          <div class="dispute__col" data-page-node-id="GrOL6VOs2dgh6pSnFO0V3g">
+            <div class="dispute__side" data-page-node-id="7fFxeVtXXLdMdMMvHiQvcR">
+              <span class="klipp-label" data-page-node-id="iu3dUay2mm1OqLdkj7UdW1">新证据</span>
+              <span class="e-meta" data-page-node-id="O9U9bCidWNW7zLZJf1f6qP">抓取于今日</span>
+            </div>
+            <p class="e-body" data-page-node-id="OvCkqpFGuDF8kQ17bmhp66">随着 prompt caching 将重复前缀的输入成本降低一个数量级，对总量在数十万 token 以内、更新不频繁的语料，直接全量注入加缓存在工程复杂度、召回上限和端到端延迟三个维度上同时优于自建分块检索链路——不需要维护切块策略、embedding 版本、向量库和重排序器。</p>
+            <blockquote class="e-quote" data-page-node-id="TeRNykEBizaUHhQePAhyxl">缓存命中的输入 token 按显著折扣计费，且缓存前缀可在多次请求间复用。</blockquote>
+            <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="qMA3kmfVyAJN5Qu0qcUjJI">platform.openai.com · Prompt caching</a>
+          </div>
+        </div>
+
+        <div class="dispute__foot" data-page-node-id="A5ofGr9ls1z7Gb4xnh9Re0">
+          <p class="e-body" style="margin-block-end:0" data-page-node-id="M0LTGHiqP5DB8axEtDSlhm">
+            <strong data-page-node-id="gEzzSpQeGEt56KRL29ZLLV">为什么这是真冲突而非误判：</strong>两侧论断都成立，但成立条件不同——「中部利用率下降」是关于模型注意力分布的实验发现，「全量注入更优」是关于工程总成本的权衡结论。前者不因缓存降价而失效，后者不因 U 形曲线而不成立。
+          </p>
+          <div class="dispute__cta" data-page-node-id="Efoo0bzkgJcEly3FtwlGZw">
+            <a class="btn btn--primary btn--sm" href="klipp-03-conflict.html" data-page-node-id="uNlrg6YWsrkBaNiBOnbx03">进入裁定</a>
+            <span class="e-meta" data-page-node-id="uersozdhWkIns5yEAVPq6t">推荐出口：两者并存并标注适用条件</span>
+          </div>
+        </div>
+      </div>
+
+      <article class="pending-item" data-page-node-id="BDAyqeTyoWjkvHD6LRCwG9">
+        <div class="kblock__head" data-page-node-id="3pRCMID9b87PVPZmnhCezU">
+          <h3 class="e-h3" data-page-node-id="hLaZpOwbSn4s6BkZXfbOGt">待验证：LLM-as-a-Judge 能否替代人工标注作为主要评测手段</h3>
+        </div>
+        <p class="e-body" data-page-node-id="U7TYunGUNLJIsVDNpjvXbf">一致率数据与偏差批评并不互斥：80% 一致率是在粗粒度成对偏好任务上测得的，而位置偏见、冗长偏好、自我偏好等批评主要针对细粒度、同质化候选之间的区分。当前保留两侧结论。</p>
+        <p class="e-body" data-page-node-id="JDgYuivSpBCVdyC32qBBG4"><strong data-page-node-id="DIFgXGGYT8Z70EKtziuXpX">缺失证据：</strong>位置交换与长度归一化等去偏手段能把偏差压到什么水平。<strong data-page-node-id="byFd7GXDFeKMEESmLKpwHE">下一步：</strong>应在自己的任务上先测 judge 与人工的一致率，再决定 judge 的使用范围。</p>
+        <div class="srcline" data-page-node-id="9mjfmwDYWRmeH7u9od93il">
+          <span class="srcline__lbl" data-page-node-id="JenmYJpbnjakghCQdDbwKJ">来源</span>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="oyoh7ODatEoybtdtsalF6Z">arxiv.org · Judging LLM-as-a-Judge</a>
+          <a class="srcpill" href="klipp-02-card-detail.html" data-page-node-id="KiRoTrnpSoOlN2WpCJSIwG">anthropic.com · Challenges in evaluating AI systems</a>
+          <span class="cite" data-page-node-id="5LuxBHeccjdigcJnUc2H6t">2 来源</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===== 6 最近更新 ===== -->
+    <section id="s-recent" data-page-node-id="Fq4w77vwWF8Yb9S7UEH2nB">
+      <h2 class="e-h2" data-page-node-id="9rISfuUabltL3yDFyaXf3i">最近更新</h2>
+
+      <div class="upd" data-page-node-id="iWEc7T30etcLjdem4beLBq">
+        <span class="chip chip--add" data-page-node-id="B1dHkb7AAdPk2zM4F16dcE">ADD</span>
+        <div class="upd__body" data-page-node-id="iYhE3B2DeTYZLHP6CbAjX6">
+          <p class="e-body" style="margin-block-end:4px" data-page-node-id="uAcdwaNGiGhZJnjYrSpUVE">新增「workflow 与 agent 的选择边界」「三类编排模式的失败成本对比」</p>
+          <span class="e-meta" data-page-node-id="Bo6OhdkWlRZATZum36sZRf">来源：Building effective agents · anthropic.com</span>
+        </div>
+        <span class="upd__time" data-page-node-id="a2N0MYr30EKCC1L836vAYH">14:32</span>
+      </div>
+
+      <div class="upd" data-page-node-id="HClipl68UhGtVLL4p4ao0z">
+        <span class="chip chip--enrich" data-page-node-id="v1LiAMeCqRM89lYImQ687K">ENRICH</span>
+        <div class="upd__body" data-page-node-id="V86ve4qssAcuxEmxAZJmVH">
+          <p class="e-body" style="margin-block-end:4px" data-page-node-id="GdBoxtKNpleG0qDekh2NMW">为「Eval 驱动迭代」补充前置条件：评测集需先覆盖真实失败模式</p>
+          <span class="e-meta" data-page-node-id="yy2a1bIggXunOhlZdoPyDA">来源：Building effective agents · anthropic.com</span>
+        </div>
+        <span class="upd__time" data-page-node-id="vav0SYKcy8aNYfJb6kPsDJ">14:32</span>
+      </div>
+
+      <div class="upd" data-page-node-id="RZSobDUxvUddQtKT4m3vkW">
+        <span class="chip chip--conflict" data-page-node-id="BWL16vejsQqq3pwzJRXREg">CONFLICT</span>
+        <div class="upd__body" data-page-node-id="6tzIWPewfU6fSjTzO8CvcI">
+          <p class="e-body" style="margin-block-end:4px" data-page-node-id="2YtuNdIxvUP5Q3aQxFNhEK">记录分歧「长上下文注入 vs 分块 RAG」，未覆盖既有结论，等待裁定</p>
+          <span class="e-meta" data-page-node-id="NfUBbYb9chhqc6BYxiuZc4">来源：Prompt caching · platform.openai.com</span>
+        </div>
+        <span class="upd__time" data-page-node-id="bZKGoImpowFZpbb3vb2sWc">昨天</span>
+      </div>
+
+      <div class="upd" data-page-node-id="uvGmUIJGEUAumXGsWGlukP">
+        <span class="chip chip--add" data-page-node-id="SG9B3Dj0DyfaDBlGGyLIGa">ADD</span>
+        <div class="upd__body" data-page-node-id="6w4SpxRBY8iQUTV5yI4j0y">
+          <p class="e-body" style="margin-block-end:4px" data-page-node-id="JS2p3uIJ8A8HsWkBM0wBBo">新增「Cubox 与 Karakeep 的收藏—整理链路差异」</p>
+          <span class="e-meta" data-page-node-id="ioz6CAkGhuYfnBVckaDQDT">来源：功能帮助中心 · help.cubox.pro</span>
+        </div>
+        <span class="upd__time" data-page-node-id="GIXLWIud76Qn2devbKBuW0">3 天前</span>
+      </div>
+
+      <div class="silentlog" style="margin-block-start:var(--space-4);padding-block-start:var(--space-3);border-block-start:var(--border-hairline) solid var(--color-border-subtle)" data-page-node-id="FnGlGIJT9ym2wbvVwrJu8z">
+        <div style="display:flex;gap:var(--space-2);font-family:var(--font-family-mono);font-size:10.5px;line-height:1.9;color:var(--color-fg-silent)" data-page-node-id="FZoiaEUuMKfYUAgHGZnOLp"><span data-page-node-id="MtIQVYBcmjBxBrH1kNHkCW">DUPLICATE</span><span data-page-node-id="nymEPAfLxG1XUw4Yl1fAt6">「agent 与 workflow 的区别」已存在，仅追加来源引用</span><span data-page-node-id="ABSKx9OvX27ZDBOAl87ggj">14:32</span></div>
+        <div style="display:flex;gap:var(--space-2);font-family:var(--font-family-mono);font-size:10.5px;line-height:1.9;color:var(--color-fg-silent)" data-page-node-id="t9X3ZT4ydTRTrkzBI5Fgsn"><span data-page-node-id="HZbVcK9l1UoocsIMoD061W">IGNORE</span><span data-page-node-id="XRzBUAYQQLts9Qm1U6FSyd">页脚订阅区块与推荐阅读，无实质信息</span><span data-page-node-id="PKfCPgvaxCkL5hrjBC8DLa">14:32</span></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* 锚点导航高亮 */
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.toc__link'));
+  var secs  = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  function sync() {
+    var best = 0;
+    secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top < 160) best = i; });
+    links.forEach(function (a, i) { a.classList.toggle('is-active', i === best); });
+  }
+  window.addEventListener('scroll', sync);
+  sync();
+})();
+</script>
+
+</body>
+</html>

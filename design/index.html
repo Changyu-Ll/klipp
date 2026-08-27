@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="tDMinYVywbjFOM0FFT6TUD">
+<head data-page-node-id="CPZJ0FwgXBuAGAAbdnUPUB">
+<meta charset="UTF-8" data-page-node-id="KgUsQM9AI7vVdDTGBLZQGg">
+<meta name="viewport" content="width=device-width, initial-scale=1" data-page-node-id="3OBD2ZAaCaFFDujN8D76US">
+<title>Klipp · 原型总览</title>
+<link rel="stylesheet" href="klipp-design-tokens.css" data-page-node-id="bsLP9J4Pqo47QA1VzZWW31">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg-canvas); font-family: var(--font-family-utility); color: var(--color-fg-body); }
+a { color: inherit; text-decoration: none; }
+
+.wrap { max-width: 1080px; margin-inline: auto; padding: var(--space-12) var(--space-6); }
+
+/* ---- 头部 -------------------------------------------------------------- */
+.hero { padding-block-end: var(--space-6); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.hero__mark { display: flex; align-items: center; gap: var(--space-3); margin-block-end: var(--space-4); }
+.hero__logo { width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--radius-card); background: var(--color-state-add-solid); color: var(--color-fg-onsolid); font-family: var(--font-family-mono); font-size: 15px; font-weight: 600; }
+.hero__wordmark { font-size: var(--type-l-title-size); font-weight: 600; letter-spacing: 0.02em; color: var(--color-fg-primary); }
+.hero__title { margin: 0; max-width: 780px; font-family: var(--font-family-editorial); font-size: 34px; font-weight: var(--type-r-h1-weight); line-height: 1.35; letter-spacing: var(--type-r-h1-ls); color: var(--color-fg-primary); }
+.hero__sub { margin: var(--space-4) 0 0; max-width: 700px; font-family: var(--font-family-editorial); font-size: var(--type-r-body-size); line-height: var(--type-r-body-lh); color: var(--color-fg-secondary); }
+.hero__facts { display: flex; align-items: center; gap: var(--space-6); margin-block-start: var(--space-6); flex-wrap: wrap; }
+.fact { display: flex; flex-direction: column; gap: 3px; }
+.fact__k { font-family: var(--font-family-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-fg-silent); }
+.fact__v { font-size: var(--type-l-summary-size); color: var(--color-fg-primary); }
+
+/* ---- 屏次列表 ---------------------------------------------------------- */
+.sec__head { display: flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-8); padding-block-end: var(--space-3); border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.sec__spacer { flex: 1; }
+
+.screen { display: grid; grid-template-columns: 44px 1fr 168px; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-3); border-block-end: var(--border-hairline) solid var(--color-border-subtle); transition: background-color var(--motion-hover) var(--ease-standard); }
+.screen:hover { background: var(--color-bg-subtle); }
+.screen__no { font-family: var(--font-family-mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-fg-silent); }
+.screen__body { min-width: 0; }
+.screen__top { display: flex; align-items: baseline; gap: var(--space-2); margin-block-end: 5px; flex-wrap: wrap; }
+.screen__name { font-family: var(--font-family-editorial); font-size: var(--type-r-h3-size); font-weight: var(--type-r-h3-weight); line-height: 1.4; color: var(--color-fg-primary); }
+.screen__proof { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-secondary); margin: 0; max-width: 620px; }
+.screen__go { justify-self: end; }
+
+/* ---- 设计决策 ---------------------------------------------------------- */
+.notes { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin-block-start: var(--space-4); }
+.note { padding: var(--space-4); background: var(--color-bg-panel); border: var(--border-hairline) solid var(--color-border-subtle); border-radius: var(--radius-panel); }
+.note__k { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); }
+.note__t { font-size: var(--type-l-title-size); font-weight: var(--type-l-title-weight); color: var(--color-fg-primary); }
+.note__d { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-secondary); margin: 0; }
+
+.foot { margin-block-start: var(--space-8); padding-block-start: var(--space-4); border-block-start: var(--border-hairline) solid var(--color-border-subtle); }
+.foot__row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.foot__note { font-family: var(--font-family-editorial); font-size: var(--type-r-body-sm-size); line-height: var(--type-r-body-sm-lh); color: var(--color-fg-muted); max-width: 720px; margin: 0; }
+</style>
+</head>
+<body data-page-node-id="9kbO8FifUYDHzHAwaeivAW">
+
+<div class="wrap" data-page-node-id="3tILLNWhFaOIwF3B3TRAxy">
+
+  <header class="hero" data-page-node-id="SyzOW9jIngIgXgZRyzjTCA">
+    <div class="hero__mark" data-page-node-id="iVlPpE0GDBLtnXWZQg01y8">
+      <div class="hero__logo" data-page-node-id="Re3aO9WegZ9SBV1TUAZ2Uq">K</div>
+      <span class="hero__wordmark" data-page-node-id="te1sYdCFVxRYpV4W3glpWi">KLIPP</span>
+      <span class="chip chip--pending" data-page-node-id="BjBsoje43TCaEdmYNwlIFE">高保真原型 v1.0</span>
+    </div>
+
+    <h1 class="hero__title" data-page-node-id="qJqLanUYeHNwRWrYXSRqTk">每保存一个链接，不只是多一张卡片，而是让一个类别知识库变得更完整。</h1>
+
+    <p class="hero__sub" data-page-node-id="pJnDzfmv20rfB76Q8NRgaQ">Klipp 的差异化不在收藏与找回——Cubox 和 Karakeep 都做完了这一段。它把「单篇内容理解」继续推进到「类别知识库的持续增量综合」：每张新卡片会被判定为 ADD / ENRICH / CONFLICT / DUPLICATE / IGNORE，只有需要人裁定的那一类才会打断你。</p>
+
+    <div class="hero__facts" data-page-node-id="LXtfJzc5vEW1hkEnJsYOB0">
+      <div class="fact" data-page-node-id="9Safr41c2mgU1s4vdyX7te"><span class="fact__k" data-page-node-id="RKAsxVwvnfHYj5FRSrcjKW">核心结构</span><span class="fact__v" data-page-node-id="vTZJUvbnFEbaukD6PA4HOM">双栏并置 · 左输入右产出</span></div>
+      <div class="fact" data-page-node-id="FIRUkSrGOrSx5lkIc4PsRp"><span class="fact__k" data-page-node-id="G3ClIxbIjOL0ZX9UKBwjnc">视觉学派</span><span class="fact__v" data-page-node-id="Yspl0JiGMgPYUaP3AzF2Ry">Tech Utility × Editorial Monocle</span></div>
+      <div class="fact" data-page-node-id="AiJUApl4F17XFO7F9jzr03"><span class="fact__k" data-page-node-id="7hy09rMx7QLkFP4snJ3zOh">色彩配额</span><span class="fact__v" data-page-node-id="tnrpaM8nWS2rBYcT4gESMt">四色封顶 · 暖灰 / 墨绿 / 琥珀 / 砖红</span></div>
+      <div class="fact" data-page-node-id="hsGntYu2AWMYW0SfpYwRZX"><span class="fact__k" data-page-node-id="7UGBqfOsiSaiWGYSfCzJoi">屏次</span><span class="fact__v" data-page-node-id="QJ11jCde5CZZE3KgdK4gtJ">7 屏 · 含 3 屏异常态</span></div>
+    </div>
+  </header>
+
+  <!-- ---------- 可交互 Demo（置顶，最重要的产物） ---------- -->
+  <div class="sec__head">
+    <span class="klipp-label">可交互 Demo</span>
+    <div class="sec__spacer"></div>
+    <span class="u-meta">真状态机 · 全链路可跑</span>
+  </div>
+
+  <a class="screen" href="klipp-app.html" style="border-inline-start:var(--border-marker) solid var(--color-state-add-solid);padding-inline-start:var(--space-4);background:var(--color-state-add-bleed)">
+    <span class="screen__no">APP</span>
+    <div class="screen__body">
+      <div class="screen__top">
+        <span class="screen__name">Klipp 可交互 Demo</span>
+        <span class="chip chip--add">先看这个</span>
+      </div>
+      <p class="screen__proof">粘贴链接后卡片真的跑完五阶段处理、真的触发 L1 连线、知识库计数器真的 +1；冲突可真裁定并写回知识库产生新版本。低置信度确认、解析失败重试、手工正文兜底三条异常路径均可跑通。63 项交互断言全部通过。</p>
+    </div>
+    <span class="btn btn--primary btn--sm screen__go">打开 Demo</span>
+  </a>
+
+  <a class="screen" href="klipp-spec.md">
+    <span class="screen__no">SPEC</span>
+    <div class="screen__body">
+      <div class="screen__top"><span class="screen__name">开发规格说明</span></div>
+      <p class="screen__proof">给接手开发者或 AI 的施工说明：状态机定义、数据模型、Mock 到真实现的替换清单、视觉规范要点，以及明确的范围边界（哪些属于 MVP 但 demo 未做、哪些明确不要做、demo 里哪些地方刻意不真实）。</p>
+    </div>
+    <span class="btn btn--secondary btn--sm screen__go">查看</span>
+  </a>
+
+  <!-- ---------- 屏次列表 ---------- -->
+  <div class="sec__head" data-page-node-id="mViYkcKa2Of0bdzcw53qDI">
+    <span class="klipp-label" data-page-node-id="sjM6rLGixoD6p7yXvPBNnt">静态设计稿</span>
+    <div class="sec__spacer" data-page-node-id="PakU7JoXTgDIsujnVPXP5P"></div>
+    <span class="u-meta" data-page-node-id="EkJUb9DRxvB0jN61RoTbTi">7 屏定格视觉基准 · 可直接截图用</span>
+  </div>
+
+  <a class="screen" href="klipp-01-workbench.html" data-page-node-id="3uFLFF73uG0NXjtQlOn4ql">
+    <span class="screen__no" data-page-node-id="Knbpf1qKfQ8zPDeHwFrX3W">S1</span>
+    <div class="screen__body" data-page-node-id="vN5OnCGM0FaBL2tFlYSMkk">
+      <div class="screen__top" data-page-node-id="Pa2YbVTtujE8yZfwXwbYQH">
+        <span class="screen__name" data-page-node-id="hIjCRw16I3vEM5z9YqT2m6">双栏主工作台</span>
+        <span class="chip chip--add" data-page-node-id="yBAeCy8oS1Zr6iJur1PjS5">核心识别点</span>
+      </div>
+      <p class="screen__proof" data-page-node-id="XYOi4Gv6jv1uGrPY1RQGuK">证明信息架构能力：一屏内同时看到「我刚存了什么」和「知识库因此变了什么」。左栏 10 张卡片覆盖 5 种处理状态，右栏含 L1 连线定格与折叠的变更流。这一屏单独发出去，就该让人看懂 Klipp 不是书签工具。</p>
+    </div>
+    <span class="btn btn--secondary btn--sm screen__go" data-page-node-id="LgQGwD0I3fl7ngVOFtuWBL">打开</span>
+  </a>
+
+  <a class="screen" href="klipp-02-card-detail.html" data-page-node-id="6zFrZUFXzlSS8LOoKIurzx">
+    <span class="screen__no" data-page-node-id="T5CluupiMM81t501mAYCZ3">S2</span>
+    <div class="screen__body" data-page-node-id="rrr1GRo3Lo2Bmg22JoU6ER">
+      <div class="screen__top" data-page-node-id="NTyDQJzWBBhchwgPj4dbB5"><span class="screen__name" data-page-node-id="hq7DIFmCyBrAZ1qjeWfhoI">卡片详情抽屉</span></div>
+      <p class="screen__proof" data-page-node-id="SyQHpqmxfhYmk1slPOUPUD">证明可追溯性的界面表达：5 条干货要点每条挂原文依据角标（¶7 / ¶11），标签标注 AI 或已修改来源，底部明示本卡对知识库的 ADD ×2 / ENRICH ×1 贡献。这是与「AI 一键总结」最本质的区别。</p>
+    </div>
+    <span class="btn btn--secondary btn--sm screen__go" data-page-node-id="d8QItTbgNFzaca5f6Fuvqs">打开</span>
+  </a>
+
+  <a class="screen" href="klipp-03-conflict.html" data-page-node-id="nnKtCgsHcEuSLvvhqyJMUc">
+    <span class="screen__no" data-page-node-id="n795WBs4jVKHVHMgMRhg3K">S3</span>
+    <div class="screen__body" data-page-node-id="L7XilNzOczjNBF9hSgbBPv">
+      <div class="screen__top" data-page-node-id="AaiiRfNwtsrP3AFqzJVfyH">
+        <span class="screen__name" data-page-node-id="oGIqU5LwEIFPqcVHYxkbYA">冲突裁定屏</span>
+        <span class="chip chip--conflict" data-page-node-id="7XYYQWsXE4adUJYkEe5xlo">作品集价值最高</span>
+      </div>
+      <p class="screen__proof" data-page-node-id="htX4OKovsJJTkbWfWy3k4o">证明处理不确定性的成熟度：真实冲突（Lost in the Middle 的 U 形曲线 vs prompt caching 的成本结构）双向并列，给三个等权出口——含「两者并存并标注适用条件」。多数 AI 产品在冲突处静默覆盖，这一屏正面处理它。</p>
+    </div>
+    <span class="btn btn--secondary btn--sm screen__go" data-page-node-id="8iIgaqqulkDA7vqlG9nUFE">打开</span>
+  </a>
+
+  <a class="screen" href="klipp-04-low-confidence.html" data-page-node-id="618OWn5F1jn6bR4VuhTJau">
+    <span class="screen__no" data-page-node-id="hH4aPDIKDDyuyta3iCJL5i">S4</span>
+    <div class="screen__body" data-page-node-id="xyFBs1pOARPQchxn3kr7ob">
+      <div class="screen__top" data-page-node-id="FOfP2oJGzXvpQADclLzKiD"><span class="screen__name" data-page-node-id="H1VMhjuAwz0Vefw9xxJP0F">低置信度分类待确认</span></div>
+      <p class="screen__proof" data-page-node-id="b28IM9byFXogcfD75rbUn0">证明 AI 置信度的可读表达与权力边界：3 个候选类别各带百分比与具体理由（不是「内容相关」这种废话），置信度用文字加 2px 细条而非星级。62% 未达阈值时不自动落类、不自动新建。</p>
+    </div>
+    <span class="btn btn--secondary btn--sm screen__go" data-page-node-id="p7xo7lDsItrbz0rp1KTDN8">打开</span>
+  </a>
+
+  <a class="screen" href="klipp-05-parse-failure.html" data-page-node-id="9YQchV4bDLrcNs2aJ4BmMd">
+    <span class="screen__no" data-page-node-id="6VtGfiAtC3pgUQM5cCPEhC">S5</span>
+    <div class="screen__body" data-page-node-id="QIIiwboSQIEaQepua3mEXf">
+      <div class="screen__top" data-page-node-id="lgjI5tpVGx44eYFPobeDyG"><span class="screen__name" data-page-node-id="2LcPEoFaJR4ufhvObrVo8Z">解析失败与重试</span></div>
+      <p class="screen__proof" data-page-node-id="79hld2SXIam1p7VwldrysG">证明分步骤状态独立的技术设计：两种失败类型（登录墙 / 正文过短），已保留字段与缺失字段同屏对照，5 个步骤各带独立重试，并提供手工粘贴正文兜底。只画 happy path 是原型与真产品的分水岭。</p>
+    </div>
+    <span class="btn btn--secondary btn--sm screen__go" data-page-node-id="IqUQPVQI7n1elPII5Q9YeW">打开</span>
+  </a>
+
+  <a class="screen" href="klipp-06-knowledge-base.html" data-page-node-id="NQxk6wEb0NwymhwWIOTjOM">
+    <span class="screen__no" data-page-node-id="rgQniST5plXgO1BIr23sWB">S6</span>
+    <div class="screen__body" data-page-node-id="tUNbmZMtQuwjVNv4EFu4BX">
+      <div class="screen__top" data-page-node-id="EQhN26huoYDmf6tmM17c2Z">
+        <span class="screen__name" data-page-node-id="Ihs3Q79OkAqyhEixvPoKDx">类别知识库全页</span>
+        <span class="chip chip--enrich" data-page-node-id="iiChUNyKiTAdqTtOcv5JRG">Editorial 学派</span>
+      </div>
+      <p class="screen__proof" data-page-node-id="UByDGteLzE0rYmF2YJsb7C">证明长文档排版与结构化知识的层级表达：六段结构完整，每个知识块挂 [n 来源] 引用角标，「分歧与待验证」区非空且不折叠。行宽控制在 37 字/行，做出可引用文档的质感。</p>
+    </div>
+    <span class="btn btn--secondary btn--sm screen__go" data-page-node-id="lQRMlLcYJoguf8gCE5zHBV">打开</span>
+  </a>
+
+  <a class="screen" href="klipp-07-version-diff.html" data-page-node-id="9coire0q7wrbfJG6OjXn3q">
+    <span class="screen__no" data-page-node-id="e3ESCBo1Kiysm72DMD79U4">S7</span>
+    <div class="screen__body" data-page-node-id="sO3pgWkOuHBSnNFBNmaTnK">
+      <div class="screen__top" data-page-node-id="oKWtLuXFrnzAMkPg6AOIpo"><span class="screen__name" data-page-node-id="mwNhGjNUuFerT7B7rp5Wgz">知识库版本对比</span></div>
+      <p class="screen__proof" data-page-node-id="Nq9gMDEThSIDPrVY7Pflvd">证明版本化知识的可读 diff：v1→v6 时间轴各带变更计数，右侧采用「以当前版为主体、变更处内联标注」的单栏形态而非 Git 式双栏——用户关心的是「变了什么」而非逐行比对。未变段折叠。</p>
+    </div>
+    <span class="btn btn--secondary btn--sm screen__go" data-page-node-id="egaUCTG5OBqObcRANRipxs">打开</span>
+  </a>
+
+  <!-- ---------- 关键设计决策 ---------- -->
+  <div class="sec__head" data-page-node-id="BIqrrkIhhxPBqaBIJXj2Bz">
+    <span class="klipp-label" data-page-node-id="OfcdmJ4UGRAnsaiqpsgmFA">四个关键设计决策</span>
+    <div class="sec__spacer" data-page-node-id="kf8ejcZOHMFIj5e7JI3k1s"></div>
+    <span class="u-meta" data-page-node-id="AE4ZQ9cwYr0VQ9hMHRVkTD">每条都可被追问</span>
+  </div>
+
+  <div class="notes" data-page-node-id="tZ0BWiYpFUht7vUniXsJRq">
+    <div class="note" data-page-node-id="wUOcGLSWSnu2HRkFPsfO6v">
+      <div class="note__k" data-page-node-id="Vpm2xmGxXI8Kq47TQDXP7p"><span class="chip chip--pending" data-page-node-id="AqAFF3i0z5XpK2oeJdzE6n">01</span><span class="note__t" data-page-node-id="fp5yQoDkmeCK1olYmBoMJs">双栏并置，而非卡片流优先</span></div>
+      <p class="note__d" data-page-node-id="D85pBwD9Z7Emt9tDtYPAK3">PRD 要求把知识库作为首页核心，但用户心智又依赖收件箱。双栏把「输入」与「产出」放进同一屏，因果关系不需要解释——这是三个竞品都没有的结构。</p>
+    </div>
+
+    <div class="note" data-page-node-id="4RbWEFkbNpk7qIN3TNe9CT">
+      <div class="note__k" data-page-node-id="u0epLe63sNS0meJFJvDBWr"><span class="chip chip--pending" data-page-node-id="T70lTHflxboKyCaY6C9wcR">02</span><span class="note__t" data-page-node-id="jNifTLd0C18SypziK1UFIC">左右两套排版尺度</span></div>
+      <p class="note__d" data-page-node-id="Is4fABNxL5jGpRq4YInMav">用户行为是「高频存 / 低频读」的强不对称。左栏行盒 18.9px 为扫视设计，右栏 28.2px 为阅读设计，比值 1.49——缩到 25% 或模糊后仍能分辨左右是两种材质。</p>
+    </div>
+
+    <div class="note" data-page-node-id="QIvzmF6fOl7jQtNG7MPkER">
+      <div class="note__k" data-page-node-id="8j39GbSqRGpUlG5vYm5tF0"><span class="chip chip--pending" data-page-node-id="m4NOJBTGnbppEHbExhGgUu">03</span><span class="note__t" data-page-node-id="4Pu1vGt8BFGCUJ8xgFFZok">入库反馈分三层</span></div>
+      <p class="note__d" data-page-node-id="2fGWf9EgjknwUI0qxYDhIe">五类判定价值密度不同。L1 连线 400ms 一次性不留痕；L2 的 ADD/ENRICH 折叠成一行；L3 的 CONFLICT 挂未读数字不自动消失；DUPLICATE/IGNORE 只进静默日志。</p>
+    </div>
+
+    <div class="note" data-page-node-id="zk3TWtOe1nL2IQ8Da9GPUz">
+      <div class="note__k" data-page-node-id="v4KvHcnfKdmgBHIko633ti"><span class="chip chip--pending" data-page-node-id="5Nc2iw2Tfm4wLHJn5zWi4S">04</span><span class="note__t" data-page-node-id="AMyTFh7IveYUU8CfUzCJ9G">冲突给三个出口</span></div>
+      <p class="note__d" data-page-node-id="2ZX2JsaZaMW5xu3XrKUyRs">真实知识冲突多数不是对错问题而是适用条件问题。只给「采纳新的 / 保留旧的」会逼用户做假决策，因此第三个出口「两者并存并标注适用条件」与前两者等权。</p>
+    </div>
+  </div>
+
+  <footer class="foot" data-page-node-id="uJBY45TvMh1XGYiOtNT1O1">
+    <div class="foot__row" data-page-node-id="uOWBwvwaQLohB7MqK5K7zf">
+      <p class="foot__note" data-page-node-id="7aJSYwArhW5hOCJzkoK5iG">全部示例内容取自真实来源与真实技术论断（arxiv.org、anthropic.com、blog.vllm.ai、platform.openai.com 等），无占位文本。原型为纯静态 HTML，双击即可离线打开；设计令牌统一在 klipp-design-tokens.css，所有视觉值均引用语义变量。</p>
+    </div>
+  </footer>
+
+</div>
+
+</body>
+</html>

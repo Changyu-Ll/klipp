@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="ZPnqIGMhtkwDCsX3BjTEfc">
+<head data-page-node-id="Lrs0PUd95GJXMBFSwP53PC">
+<meta charset="UTF-8" data-page-node-id="IXb6ttsmPCl4qQlupZL6gq">
+<meta name="viewport" content="width=device-width, initial-scale=1" data-page-node-id="pBoj9DRLOsAHXc5EEz9wsW">
+<title>Klipp · 双栏主工作台</title>
+<link rel="stylesheet" href="klipp-design-tokens.css" data-page-node-id="R6TdWA9McZJWnPIUKmtXeT">
+<style>
+/* ==========================================================================
+   S1 · 双栏主工作台 —— 布局层
+   本文件只写「结构与布局」，所有视觉值一律引用 klipp-design-tokens.css 的语义别名。
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-bg-canvas);
+  color: var(--color-fg-body);
+  font-family: var(--font-family-utility);
+  overflow: hidden;
+}
+a { color: inherit; text-decoration: none; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+/* ---- 应用外壳：窄导航条 + 双栏工作台 ----------------------------------
+   高度用 --app-h（视口减去底部原型注释条），保证整页不溢出一屏。 */
+:root { --app-h: calc(100vh - 41px); }
+.app { display: flex; height: var(--app-h); }
+
+.nav {
+  flex: 0 0 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  background: var(--color-bg-panel);
+  border-inline-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.nav__logo {
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  margin-block-end: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-state-add-solid);
+  color: var(--color-fg-onsolid);
+  font-family: var(--font-family-mono);
+  font-size: 13px; font-weight: 600;
+}
+.nav__item {
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border-radius: var(--radius-btn);
+  color: var(--color-icon-default);
+  transition: background-color var(--motion-hover) var(--ease-standard);
+}
+.nav__item:hover { background: var(--color-bg-subtle); }
+.nav__item.is-active { background: var(--color-bg-subtle); color: var(--color-fg-primary); }
+.nav__spacer { flex: 1; }
+
+/* ---- 双栏骨架（分割线是独立 1px 网格轨道，贯穿全高） ------------------ */
+.klipp-shell {
+  flex: 1;
+  position: relative;   /* L1 连线层的定位基准 */
+  min-width: 0;
+  height: var(--app-h);
+}
+.klipp-col-utility,
+.klipp-col-editorial { min-width: 0; height: var(--app-h); overflow-y: auto; }
+
+/* ======================= 左栏 · Tech Utility ========================== */
+
+/* 顶部输入区：仅跨左栏宽度，不跨全屏 */
+.inputbar {
+  position: sticky; top: 0; z-index: var(--z-sticky);
+  display: flex; align-items: center; gap: var(--space-2);
+  /* 负上 margin 抵消左栏 padding-block-start，让输入区贴顶。
+     但只抵消不补偿会让后续内容整体上移 16px 钻到 sticky 层下方，
+     故用 margin-block-end 补回等量间距。 */
+  margin: calc(-1 * var(--layout-pad-left)) calc(-1 * var(--layout-pad-left)) var(--layout-pad-left);
+  padding: var(--space-3) var(--layout-pad-left);
+  background: var(--color-bg-canvas);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.inputbar .input { flex: 1; }
+.inputbar__count {
+  display: flex; align-items: baseline; gap: 3px;
+  padding-inline: var(--space-2);
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+
+/* 列表工具行 */
+.listbar {
+  display: flex; align-items: center; gap: var(--space-3);
+  margin-inline: calc(-1 * var(--layout-pad-left));
+  padding: var(--space-2) var(--layout-pad-left);
+}
+.listbar__tabs { display: flex; gap: var(--space-1); }
+.listbar__tab {
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-chip);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+.listbar__tab.is-active { background: var(--color-bg-subtle); color: var(--color-fg-primary); font-weight: 500; }
+.listbar__spacer { flex: 1; }
+
+/* 卡片流：0 间距 + 1px 分割线连续列表 */
+.cards { margin-inline: calc(-1 * var(--layout-pad-left)); padding-block-end: var(--space-12); }
+/* align-content:start —— grid 默认 stretch 会把行拉满 min-height，
+   视觉上吃掉 padding-block，令 12px 内边距塌成 ~2px。顶对齐后内边距如实生效。 */
+.card { display: grid; grid-template-columns: var(--size-favicon) 1fr; gap: var(--space-3); align-content: start; border-radius: 0; }
+.card__favicon {
+  width: var(--size-favicon); height: var(--size-favicon);
+  margin-block-start: 2px;
+  display: grid; place-items: center;
+  border-radius: 3px;
+  background: var(--color-bg-subtle);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  font-family: var(--font-family-mono);
+  font-size: 9.5px; font-weight: 600;
+  color: var(--color-fg-secondary);
+  text-transform: uppercase;
+}
+.card__body { min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.card__srcline { display: flex; align-items: center; gap: var(--space-2); }
+.card__dot { width: 2px; height: 2px; border-radius: 50%; background: var(--color-border-strong); }
+.card__title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card__summary {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--color-fg-secondary);
+}
+.card__foot { display: flex; align-items: center; gap: var(--space-2); margin-block-start: 2px; flex-wrap: nowrap; }
+.card__foot-spacer { flex: 1; }
+.card__impact { display: flex; align-items: center; gap: var(--space-1); }
+.card__tags { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.card__more { font-family: var(--font-family-mono); font-size: 10px; color: var(--color-fg-silent); }
+
+/* 处理中：进度与骨架 */
+.proc { display: flex; align-items: center; gap: var(--space-2); }
+.proc__track { width: 88px; height: var(--size-confbar-h); background: var(--color-state-pending-track); overflow: hidden; }
+.proc__fill { height: 100%; width: 58%; background: var(--color-fg-muted); }
+
+/* 失败态字段对照 */
+.kv { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.kv__item { display: inline-flex; align-items: center; gap: 5px; font-size: var(--type-l-meta-size); }
+.kv__mark { font-family: var(--font-family-mono); font-size: 9.5px; }
+.kv__mark--ok { color: var(--color-state-enrich-fg); }
+.kv__mark--no { color: var(--color-fg-muted); }  /* muted 5.08:1 AA，失败说明须可读 */
+
+/* ======================= 右栏 · Editorial Monocle ===================== */
+.klipp-col-editorial { display: flex; flex-direction: column; }
+.pane__head { flex: 0 0 auto; }
+.pane__title { display: flex; align-items: baseline; gap: var(--space-3); }
+/* 底部留白必须加在真正的滚动容器 .klipp-col-editorial 上（见下方 padding-block-end），
+   加在 .pane__scroll 上无效 —— 它不是滚动终点。 */
+.pane__scroll { flex: 1; min-height: 0; }
+
+.section { margin-block-start: var(--rhythm-section); }
+.section__head {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.section__spacer { flex: 1; }
+
+/* 「本次变更」L2 条目：默认折叠成一行 */
+.chg { border-block-end: var(--border-hairline) solid var(--color-border-subtle); }
+.chg__row {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding-block: var(--rhythm-changelog-row);
+  cursor: pointer;
+}
+.chg__text {
+  flex: 1; min-width: 0;
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-body);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.chg__caret { color: var(--color-icon-silent); flex: 0 0 auto; transition: transform var(--motion-collapse) var(--ease-standard); }
+.chg.is-open .chg__caret { transform: rotate(90deg); }
+.chg__panel { display: none; padding-block: 0 var(--space-4); padding-inline-start: var(--space-3); }
+.chg.is-open .chg__panel { display: block; }
+.chg__kb { display: inline-flex; align-items: center; gap: 5px; color: var(--color-fg-muted); font-size: var(--type-r-meta-size); white-space: nowrap; }
+.chg__acts { display: flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-3); }
+
+/* 知识库列表 */
+.kb { display: block; padding-block: var(--space-3); border-block-end: var(--border-hairline) solid var(--color-border-subtle); transition: background-color var(--motion-hover) var(--ease-standard); }
+.kb:hover { background: var(--color-bg-subtle); }
+.kb__top { display: flex; align-items: baseline; gap: var(--space-2); }
+.kb__name { flex: 1; min-width: 0; font-size: var(--type-r-h3-size); font-weight: var(--type-r-h3-weight); line-height: 1.35; color: var(--color-fg-primary); }
+.kb__foot { display: flex; align-items: center; gap: var(--space-2); margin-block-start: 5px; }
+.kb__foot-spacer { flex: 1; }
+.kb-counter { font-family: var(--font-family-mono); font-size: var(--type-l-numeric-size); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-fg-primary); display: inline-block; }
+.kb.is-target { background: var(--color-state-add-bleed); }
+
+/* L0 静默日志 */
+.silentlog { margin-block-start: var(--space-4); padding-block-start: var(--space-3); border-block-start: var(--border-hairline) solid var(--color-border-subtle); }
+.silentlog__row { display: flex; gap: var(--space-2); font-family: var(--font-family-mono); font-size: 10.5px; line-height: 1.9; color: var(--color-fg-silent); }
+
+/* ---- L1 连线层 -------------------------------------------------------- */
+.l1-layer { position: absolute; inset: 0; }
+/* 原型注释条：随文档流置于双栏之下，不与任何滚动内容争位 */
+.protonote {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-bg-panel);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.protonote__k {
+  flex: 0 0 auto;
+  font-family: var(--font-family-mono);
+  font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--color-fg-silent);
+}
+.protonote__t {
+  flex: 1; min-width: 0;
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-meta-size);
+  line-height: var(--type-l-meta-lh);
+  color: var(--color-fg-muted);
+}
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body data-page-node-id="EwtzlZRqXE67s3R0BlEbnh">
+
+<div class="app" data-page-node-id="ynvElKq8tnEFM5DWlG1vld">
+
+  <!-- ================= 窄导航条 ================= -->
+  <nav class="nav" aria-label="主导航" data-page-node-id="XUGHlwDP32AV5wT1KzQ3Fn">
+    <div class="nav__logo" data-page-node-id="b1yqu20lpyqRCqyyaUdfdr">K</div>
+
+    <a class="nav__item is-active" href="#" title="工作台" aria-current="page" data-page-node-id="RM8lK3ypNhVlk815DFbbAq">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="wJDCPZomtmZKCBkvOVs8x8"><rect x="3" y="4" width="7" height="16" rx="1" data-page-node-id="hXy8YrJDHTA1CLajt61RHr"/><rect x="14" y="4" width="7" height="16" rx="1" data-page-node-id="b7209DxAHyPWXlBQPsdUed"/></svg>
+    </a>
+    <a class="nav__item" href="klipp-06-knowledge-base.html" title="知识库" data-page-node-id="58dvlSr04r3tBtv19rjVsH">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="uEoKVJ592LSlyinTDFin22"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 1 4 16z" data-page-node-id="WpMUO1R6hys0Sd9uri7vzS"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 0 20 16z" data-page-node-id="BOtjzlP2SbrA5so1r44VuX"/></svg>
+    </a>
+    <a class="nav__item" href="klipp-03-conflict.html" title="待裁定" data-page-node-id="Myj5cxfp6AMvurFm6Zieg8">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="oyjNFwSF8403wMEzOh276b"><path d="M12 4v16" data-page-node-id="BbxUrEGgezWBSWIKlBBjRS"/><path d="M5 8h14" data-page-node-id="SdQ0NtAVDr7m5u2nSmnwUG"/><path d="M8 8l-3 6h6z" data-page-node-id="PQWVeqJLYKnNZIjHLqWcI9"/><path d="M16 8l3 6h-6z" data-page-node-id="UvXe7fCVHBuaaFHIFlLAfO"/></svg>
+    </a>
+    <a class="nav__item" href="klipp-07-version-diff.html" title="版本历史" data-page-node-id="nrz5XsIgEjjYZKBl6BANMJ">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="mYk4QETlxdhloDGBZ92Mfb"><circle cx="12" cy="12" r="8" data-page-node-id="ZxhHGVzumGRqo7GEoxRT8A"/><path d="M12 8v4l3 2" data-page-node-id="BC2EDkHDfllgDVkFgBxxGj"/></svg>
+    </a>
+
+    <div class="nav__spacer" data-page-node-id="u33LO48B01R4c3XPbfvYwL"></div>
+    <a class="nav__item" href="index.html" title="全部屏次" data-page-node-id="0q7UimfrC2to3IkGxbr1uh">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="HKR3Wxw9kQ57lBHOZYyWus"><circle cx="12" cy="12" r="9" data-page-node-id="AqIYAv534wu1e2UPmtqUF1"/><path d="M12 16v-4" data-page-node-id="6oRR5NpWeT2L1caZ3AM8hx"/><path d="M12 8.5h.01" data-page-node-id="J8ic4L2b6MfV7fN8p9J4uT"/></svg>
+    </a>
+  </nav>
+
+  <!-- ================= 双栏工作台 ================= -->
+  <div class="klipp-shell" data-page-node-id="fjwNB15Tnhj9XCv1z16Yvd">
+
+    <!-- ============ 左栏 · 卡片流（输入侧） ============ -->
+    <main class="klipp-col-utility" aria-label="收件箱" data-page-node-id="2Co12XIgJBX7mdAMJMWVRc">
+
+      <!-- 输入区：仅跨左栏宽度 -->
+      <form class="inputbar" onsubmit="return false;" data-page-node-id="kFaftx4FT590JkBWVJTKy3">
+        <input class="input" type="url" placeholder="粘贴链接，回车即存" aria-label="粘贴链接" data-page-node-id="9ycUHbz4E24tHX6fhHFayD">
+        <div class="inputbar__count" data-page-node-id="RuOcaUVTGeL7jeJISXwpvl">
+          <span class="klipp-num" data-page-node-id="Nu4XWfFqCOHoFBVHnfUkMn">4</span>
+          <span class="u-meta" data-page-node-id="PjaBoiCyZfc87hlHJgBOd0">/ 今日已存</span>
+        </div>
+      </form>
+
+      <div class="listbar" data-page-node-id="0FUYPOxWec6pvQYl2oVDWE">
+        <div class="listbar__tabs" data-page-node-id="z4WDJ9IIqWRf7MrB3JsZJh">
+          <span class="listbar__tab is-active" data-page-node-id="DaPnHuLQmdi8sOHRTQXyaZ">全部</span>
+          <span class="listbar__tab" data-page-node-id="tvYbOav0cB7NingxEL2p68">处理中 <span class="klipp-num" data-page-node-id="MTQN4NAOfY1DfAxrJS94WL">2</span></span>
+          <span class="listbar__tab" data-page-node-id="rqpvkUVvvzC6DizYAKd9E1">待我处理 <span class="klipp-num" data-page-node-id="Wyi776h3wbtgRsve2gFBOp">2</span></span>
+        </div>
+        <div class="listbar__spacer" data-page-node-id="VZHzqZamBJkkykdaPmrhNy"></div>
+        <span class="u-meta" data-page-node-id="Gc9TtSadywzDhbkTxhubzu">最近保存优先</span>
+      </div>
+
+      <ul class="cards" data-page-node-id="EW7YHbFJ7BgzJkiAkCqL9E">
+
+        <!-- ① 刚完成入库 · ADD ×2 —— L1 连线的源卡片，置顶保证首屏可见 -->
+        <li class="card card--done" id="l1-source" data-page-node-id="EDWEAWVRkcg2UDqv0OkkyL">
+          <div class="card__favicon" data-page-node-id="KbaO8Y6yrUsFlbWyZb8Gr7">A</div>
+          <div class="card__body" data-page-node-id="qP3QLHN6PkFTF8ZSASPN2w">
+            <div class="card__srcline" data-page-node-id="9LDdESF0T7xjVseyX9FnYl">
+              <span class="u-meta" data-page-node-id="ZEWYZo9B1ebtEUgsC2GGc4">anthropic.com</span>
+              <span class="card__dot" data-page-node-id="Zi1V3EVpXcAKBaeHLH7j2U"></span>
+              <span class="u-meta" data-page-node-id="fBwBGzvxZdjIvUaMQuRmGN">刚刚完成</span>
+            </div>
+            <a class="u-title card__title" href="klipp-02-card-detail.html" data-page-node-id="VJ5i7qTAWeGsfHnmR9IdmT">Building effective agents：从 workflow 到 agent 的取舍</a>
+            <span class="card__summary" data-page-node-id="IxhDWgA7KPBkbhLttuSI8g">多数场景下可组合的 workflow 已经够用，agent 的自主性只在任务边界不可预先枚举时才值得付出代价。</span>
+            <div class="card__foot" data-page-node-id="rQKkzZ2gs9HxLGykiuUPpJ">
+              <div class="card__tags" data-page-node-id="LLNGfE2xBDd5ZkDiszTDwo">
+                <span class="tag tag--topic" data-page-node-id="cjwjSsb0BYjsEEN14DvxBO">Agent 编排</span>
+                <span class="tag tag--form" data-page-node-id="58SPHZg8id4vHL5WlBRLGr">方法论</span>
+                <span class="card__more" data-page-node-id="wVBnBR8patRYDF0XX96t4k">+2</span>
+              </div>
+              <div class="card__foot-spacer" data-page-node-id="vexoilVEL4rxdwYnumoIht"></div>
+              <div class="card__impact" data-page-node-id="HhZsixfOmGEeUwh88AA1an">
+                <span class="u-meta" data-page-node-id="ttEOzleZVJ5aFFMVgLBfM4">AI 产品设计</span>
+                <span class="chip chip--add" data-page-node-id="gDt2IwesB2tV7a8slZF0fi">ADD ×2</span>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <!-- ② 解析中：骨架态，元数据先到 -->
+        <li class="card card--parsing" data-page-node-id="Wv69fjyuwbLqDKsjwFIIa1">
+          <div class="card__favicon" data-page-node-id="5MNDXxc3a2TpF8SIQEMw5N">L</div>
+          <div class="card__body" data-page-node-id="hd3dHE7IWbAdAV1IN8qydB">
+            <div class="card__srcline" data-page-node-id="MtvnpKUViwzzzF39asbfoB">
+              <span class="u-meta" data-page-node-id="3qQDid7vFrVunlSU2FyWyR">lmsys.org</span>
+              <span class="card__dot" data-page-node-id="mHMR1EV39kkEbHMslLBT2t"></span>
+              <span class="u-meta" data-page-node-id="AyWzcR5Q2IlBTaHogPfDYU">刚刚</span>
+            </div>
+            <span class="u-title card__title" data-page-node-id="LE9TiPyXbnxP15maF0kjBC">SGLang RadixAttention：以前缀树复用 KV Cache</span>
+            <div class="skeleton skeleton--summary" style="margin-block:4px 2px" data-page-node-id="CggFeklF0JR3zsHAtMORvW"></div>
+            <div class="card__foot" data-page-node-id="8HoCzxFAGfmDiaeydyhkTB">
+              <span class="chip chip--pending u-status" data-page-node-id="Dndbr2wA0T0Ga5ybcdv2uR">解析中</span>
+              <div class="proc" data-page-node-id="Bo7cZs73Y9NaKRokyM7Ekn">
+                <div class="proc__track" data-page-node-id="hibTgUCr3mwK8UUZmldz0b"><div class="proc__fill" style="width:34%" data-page-node-id="Bft2mhIW73ToRB9QMOLgsP"></div></div>
+                <span class="u-meta klipp-num" data-page-node-id="fwkIeWspkFNHCdf56h8VVF">步骤 1/5</span>
+              </div>
+              <div class="card__foot-spacer" data-page-node-id="lo7wwyilr4hUcrVMQS0e9P"></div>
+              <span class="u-meta" data-page-node-id="2QdFn6TsGr7R46iLUVK1hS">正在抓取正文</span>
+            </div>
+          </div>
+        </li>
+
+        <!-- ② AI 处理中 -->
+        <li class="card card--ai" data-page-node-id="xVUATh9DDl71oiQqe7ic95">
+          <div class="card__favicon" data-page-node-id="gmLDJrJcV86rB9N28hCWkh">P</div>
+          <div class="card__body" data-page-node-id="2pAm3dY4bGc6W72x97lf9l">
+            <div class="card__srcline" data-page-node-id="A7htxeLfJNIKi4vhHHeatx">
+              <span class="u-meta" data-page-node-id="UOEsvPZspEc0ua0glLmlGs">platform.openai.com</span>
+              <span class="card__dot" data-page-node-id="DiNmWoOgKOItEBqbJh5E88"></span>
+              <span class="u-meta" data-page-node-id="K7NxheE83OZJEnrc2mDEuB">1 分钟前</span>
+            </div>
+            <span class="u-title card__title" data-page-node-id="FCdOUmzohXyMOaMYxhmpiJ">Prompt caching 的定价结构与产品化取舍</span>
+            <span class="card__summary" data-page-node-id="i5f70BDb8tAAOgtv1TkhMU">缓存命中的输入 token 按显著折扣计费，缓存前缀可在多次请求间复用。</span>
+            <div class="card__foot" data-page-node-id="LC4AF6EgM8hgRRwN57GvKe">
+              <span class="chip chip--pending u-status" data-page-node-id="cnjtvYAEe5cMNvmNCsVSmM">AI 处理中</span>
+              <div class="proc" data-page-node-id="kHICTRXNWM0DmpH4QuU7W6">
+                <div class="proc__track" data-page-node-id="VvRBaqtbuYrhWwZWe76He1"><div class="proc__fill" style="width:62%" data-page-node-id="rfaNF1Kn3PFMS2keC4nUsr"></div></div>
+                <span class="u-meta klipp-num" data-page-node-id="gG478x8eisvId2clMsmZj5">步骤 3/5</span>
+              </div>
+              <div class="card__foot-spacer" data-page-node-id="yuULtv0JeskFHul2PLFVtU"></div>
+              <span class="u-meta" data-page-node-id="MjuCSDTKCrMKFfDBloMXHC">正在生成三类标签</span>
+            </div>
+          </div>
+        </li>
+
+        <!-- ③ 待分类确认：低置信度 -->
+        <li class="card card--unclassified" data-page-node-id="aBHRNBUhch9fKyXh2kNwe7">
+          <div class="card__favicon" data-page-node-id="xSlD6RqXijnNn93NCVn2Cu">N</div>
+          <div class="card__body" data-page-node-id="K6DLEnvklw7JwNm59wlGEr">
+            <div class="card__srcline" data-page-node-id="C8tTC28n3GIWKSIAlDT2tE">
+              <span class="u-meta" data-page-node-id="45GC5bCtmxMDyIBnvvyJhd">nowcoder.com</span>
+              <span class="card__dot" data-page-node-id="QgBBoYPFjekN4DpcaGn0sc"></span>
+              <span class="u-meta" data-page-node-id="pZHEuajuz8bbnscKeNmyGt">12 分钟前</span>
+            </div>
+            <span class="u-title card__title" data-page-node-id="275vfBbzY2SGecbjtCtBFV">2027 届提前批时间线与各厂节奏整理</span>
+            <span class="card__summary" data-page-node-id="yHqPaVaBhcTmiPSuA9v0Cf">按批次汇总各厂提前批开启与截止时间，含面试轮次与发放节奏。</span>
+            <div class="card__foot" data-page-node-id="CSiCeV5QGlGBgr24Ngmvxd">
+              <span class="chip chip--conflict u-status" data-page-node-id="B9MT0ZuwltkSE7y2kPJlAg">待分类确认</span>
+              <div class="conf conf--low" data-page-node-id="7J1GVp951y1Iiq6iebOVSY">
+                <span class="conf__pct" data-page-node-id="Kke1UqQhWgiOBmXfxJ5gUT">62%</span>
+                <div class="conf__track" data-page-node-id="ZQMalxk6hP4bLEYqrEhhSl"><div class="conf__fill" style="width:62%" data-page-node-id="OXXUwKnH48DX763KebM3Sc"></div></div>
+              </div>
+              <span class="u-meta" data-page-node-id="ZDLum5YRB4osHLlimgEIeq">2027 秋招 · AI 产品 / Infra</span>
+              <div class="card__foot-spacer" data-page-node-id="bbXtxSIEZy0t2X4r75kZEM"></div>
+              <a class="btn btn--secondary btn--sm" href="klipp-04-low-confidence.html" data-page-node-id="WFLu7q8i3bpD9r3IsiwqPh">确认类别</a>
+            </div>
+          </div>
+        </li>
+
+        <!-- ④ 解析失败：已成功字段与失败字段同屏对照 -->
+        <li class="card card--failed" data-page-node-id="V7EUG7cjzuTstSDt6eRZ3f">
+          <div class="card__favicon" data-page-node-id="QTdjQhxYnncK51fC8jTYgv">R</div>
+          <div class="card__body" data-page-node-id="Ev9MFDUbEXyKmaGyrRNN2U">
+            <div class="card__srcline" data-page-node-id="0bU6fG5e1JiM8oNpoD47w1">
+              <span class="u-meta field--kept" data-page-node-id="zkUlrBPMXLY5wbgUdCUhpR">research.example-sec.com</span>
+              <span class="card__dot" data-page-node-id="mnntG0SWp0HUqtB72FskxE"></span>
+              <span class="u-meta" data-page-node-id="vj3JvOeDTvT3UxhHlxA9Yu">28 分钟前</span>
+            </div>
+            <span class="u-title card__title field--kept" data-page-node-id="zxnNJgRTrMOSMSRBGsFWo5">2026 上半年 AI 算力产业链跟踪（需登录）</span>
+            <div class="kv" data-page-node-id="7A5UUkMUAIDcmXec50Ld6w">
+              <span class="kv__item field--kept" data-page-node-id="H0urBNe6msg6RwibEz5jU8"><span class="kv__mark kv__mark--ok" data-page-node-id="3k6knnF5YekVcgV5BPjxXY">保留</span> URL · 标题 · 站点 · 抓取时间</span>
+              <span class="kv__item field--lost" data-page-node-id="cChBmKB24ds4mOfhfn6fPo"><span class="kv__mark kv__mark--no" data-page-node-id="pMNBfQhwlNlvP6XNkReeVf">缺失</span> 正文 · 摘要 · 标签</span>
+            </div>
+            <div class="card__foot" data-page-node-id="aglOEpx3wyaRZUrKVESvWS">
+              <span class="chip chip--error u-status" data-page-node-id="IXYXiWNWuR6Mzfqzc2Hqvt">解析失败 · 需登录</span>
+              <div class="card__foot-spacer" data-page-node-id="uKMdyBl9SvzNcuKB2U8T2i"></div>
+              <a class="btn btn--secondary btn--sm" href="klipp-05-parse-failure.html" data-page-node-id="8Fs8i894kRvZLFjDlKmvy7">重试</a>
+              <a class="btn btn--quiet btn--sm" href="klipp-05-parse-failure.html" data-page-node-id="WYWnD3Ed0wysj6W9o6TAv4">手工粘贴正文</a>
+            </div>
+          </div>
+        </li>
+
+        <!-- ⑤ 全部完成 · ADD ×2 —— L1 连线的源卡片 -->
+        <!-- ⑥ 全部完成 · ADD ×3 ENRICH ×1 -->
+        <li class="card card--done" data-page-node-id="nbXVPB4ChfAjZymd0rMvVE">
+          <div class="card__favicon" data-page-node-id="7TeNEuDF5qOKeJ7yzdLYC6">A</div>
+          <div class="card__body" data-page-node-id="YWqQcsaUra8Ah5u9qpyIAv">
+            <div class="card__srcline" data-page-node-id="H2dBEAmMIUFTyHJ5C31j0O">
+              <span class="u-meta" data-page-node-id="QkUSHWABv6aPjenVkCms69">applied-llms.org</span>
+              <span class="card__dot" data-page-node-id="Z6Hv34aFT8NByopycjA6G0"></span>
+              <span class="u-meta" data-page-node-id="bmVYanLA6ungOWjEmv9RMT">2 小时前</span>
+            </div>
+            <a class="u-title card__title" href="klipp-02-card-detail.html" data-page-node-id="nABgc3QLbByKKpuEWYaVzo">What We Learned from a Year of Building with LLMs</a>
+            <span class="card__summary" data-page-node-id="USJpwhiN9ChSGACcwTY42Q">一年实践的教训集合：评测先行、把提示词当代码管理、别过早引入复杂编排。</span>
+            <div class="card__foot" data-page-node-id="nQtdORWyNqyzbh0YXT9b39">
+              <div class="card__tags" data-page-node-id="Bes77rliXINAmRFI0vNESN">
+                <span class="tag tag--topic" data-page-node-id="6Q92VnSmy53lZfJMrS9VnF">Eval 驱动迭代</span>
+                <span class="tag tag--form" data-page-node-id="PmN9F5FcyiLCHQKseKygJp">案例</span>
+                <span class="card__more" data-page-node-id="xtBEy9G14aozxiwfK5wYb2">+2</span>
+              </div>
+              <div class="card__foot-spacer" data-page-node-id="hnmTtdB1BN6PCePnHtjrRi"></div>
+              <div class="card__impact" data-page-node-id="s9HwExYuddCHCjOcMaowqq">
+                <span class="chip chip--add" data-page-node-id="sROqzfiZOp9A7gsIRIpbcE">ADD ×3</span>
+                <span class="chip chip--enrich" data-page-node-id="frUYxkE7wNPsIqNiwxGLA2">ENRICH ×1</span>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <!-- ⑦ 全部完成 · CONFLICT -->
+        <li class="card card--done" data-page-node-id="tPPYyBg1cXStJ6kpRChggA">
+          <div class="card__favicon" data-page-node-id="xnmnXMKYOA6lnp0wZ0P86D">A</div>
+          <div class="card__body" data-page-node-id="9BpZ5ErWQt9hyuqJaS2VvO">
+            <div class="card__srcline" data-page-node-id="xGR8nCCEYEkRfaM89EA198">
+              <span class="u-meta" data-page-node-id="NrY9pDCBMMN7viETPuVLPL">arxiv.org</span>
+              <span class="card__dot" data-page-node-id="r62YCGkhhLakTBw8GGrYXZ"></span>
+              <span class="u-meta" data-page-node-id="Bwe0g7IasW6GY22t3X7rAm">昨天</span>
+            </div>
+            <a class="u-title card__title" href="klipp-02-card-detail.html" data-page-node-id="aPAH7iE355dOh5N8gGRV8X">Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena</a>
+            <span class="card__summary" data-page-node-id="36HlKCf7pDosOZ60C4cf6m">强模型评判与人类偏好的一致率可达 80% 以上，与人类标注者之间的一致率相当。</span>
+            <div class="card__foot" data-page-node-id="cSN6o0WEihtcpEnmGbY5XU">
+              <div class="card__tags" data-page-node-id="eDFWN1IMrhdQF6tuXu6nbr">
+                <span class="tag tag--topic" data-page-node-id="tIOOZO7WKABovaBB56DO6I">LLM-as-a-Judge</span>
+                <span class="tag tag--form" data-page-node-id="RCjdWBKP63AqWKozCSmoHs">论文</span>
+                <span class="card__more" data-page-node-id="MhZBmmZ5KX9vPeug90wzr9">+2</span>
+              </div>
+              <div class="card__foot-spacer" data-page-node-id="kGcuJmzHduxSlMtMrV6I8V"></div>
+              <div class="card__impact" data-page-node-id="lVg4kBeYU87P3mWqJnRAtr">
+                <span class="u-meta" data-page-node-id="v3Gj9bBJbeUW7LeRp7US9G">模型评测方法论</span>
+                <a href="klipp-03-conflict.html" data-page-node-id="WvuGL3ilvKqODOmApj4Nf8"><span class="chip chip--conflict" data-page-node-id="uQYQXWYnN67T6XHoZ3hvYD">CONFLICT</span></a>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <!-- ⑧ 全部完成 · ENRICH ×1 -->
+        <li class="card card--done" data-page-node-id="TtHnh53B3ojGuApRvsthYL">
+          <div class="card__favicon" data-page-node-id="mQEbZ2Ag7AT6ztrLMrKnRn">K</div>
+          <div class="card__body" data-page-node-id="0jrtZDxoTOi2Fx2ZgH8FEC">
+            <div class="card__srcline" data-page-node-id="zs5XOekErkRWZ2Xb0LzbXw">
+              <span class="u-meta" data-page-node-id="RakuM7H95l1PqvUxDgAluC">kipp.ly</span>
+              <span class="card__dot" data-page-node-id="dfwF4cimnPiHoEjZdenpPG"></span>
+              <span class="u-meta" data-page-node-id="gZzCtUg9xIlWR9nGFOiuHh">昨天</span>
+            </div>
+            <a class="u-title card__title" href="klipp-02-card-detail.html" data-page-node-id="YqYV1nPY2XUS06gPXwIRAV">Transformer Inference Arithmetic：从 FLOPs 到显存带宽的估算</a>
+            <span class="card__summary" data-page-node-id="TiSuEEBvfssIIa06JPsRTr">解码阶段受显存带宽而非算力约束，由此可反推批大小与吞吐的上界。</span>
+            <div class="card__foot" data-page-node-id="I2cAFD7HDKDMxBtFif6pBk">
+              <div class="card__tags" data-page-node-id="codxLi8UCfJNVls0JT4WSG">
+                <span class="tag tag--topic" data-page-node-id="0ax6qBkFACxnX2rDFrrNQG">显存优化</span>
+                <span class="tag tag--form" data-page-node-id="0HfVojLd0vUFaMN3gbaAj5">方法论</span>
+                <span class="card__more" data-page-node-id="Nq8PETV6W9TCY087ZSqZm9">+2</span>
+              </div>
+              <div class="card__foot-spacer" data-page-node-id="mgHicl1v90xNyzkpkkhwL8"></div>
+              <div class="card__impact" data-page-node-id="NOV3gGvCe9zS8ZjvBfSvVs">
+                <span class="chip chip--enrich" data-page-node-id="h5K2KABoGUsYZritq87gJb">ENRICH ×1</span>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <!-- ⑨ 全部完成 · ADD ×1 -->
+        <li class="card card--done" data-page-node-id="jed9G16NrXiIeT0ydlfiKa">
+          <div class="card__favicon" data-page-node-id="P9HNE1tf84f9n8bXByiGzU">A</div>
+          <div class="card__body" data-page-node-id="V0NBL6AR5j0s7mnPf7Lgl2">
+            <div class="card__srcline" data-page-node-id="Yy4ZCYhsT6CmmkzhBiNtvr">
+              <span class="u-meta" data-page-node-id="WUclkuCJ0aSRreczQZlsWD">arxiv.org</span>
+              <span class="card__dot" data-page-node-id="tj9H56JOwQzm0HZUvpeVcQ"></span>
+              <span class="u-meta" data-page-node-id="coLlXPIxRt1E8U7NBOseAD">2 天前</span>
+            </div>
+            <a class="u-title card__title" href="klipp-02-card-detail.html" data-page-node-id="0wl4B1NncRs0x7jMCowZVl">Efficient Memory Management for LLM Serving with PagedAttention</a>
+            <span class="card__summary" data-page-node-id="1XEzEBEGI3ejhVR2k9UKfY">以分页方式管理 KV Cache，把显存碎片带来的浪费压到个位数百分比。</span>
+            <div class="card__foot" data-page-node-id="8MJD1ccJkxQ4ltzm0UJqBq">
+              <div class="card__tags" data-page-node-id="Efc0OIABLASyk17FVTg3CP">
+                <span class="tag tag--topic" data-page-node-id="orwbSxrBFRtTaDgLSWFwHO">KV Cache</span>
+                <span class="tag tag--form" data-page-node-id="mxcgwhltGugT5rpkbFx30M">论文</span>
+                <span class="card__more" data-page-node-id="3Q7zE5iOFBzaVzHWFZ1MoY">+2</span>
+              </div>
+              <div class="card__foot-spacer" data-page-node-id="HSq7AfWKVc7setVXZMfxUi"></div>
+              <div class="card__impact" data-page-node-id="GrYuhIphWY8Alhy8VFFQqZ">
+                <span class="chip chip--add" data-page-node-id="l9PT2deQQbR0J12kFY0Byn">ADD ×1</span>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <!-- ⑩ 全部完成 · ENRICH ×1 -->
+        <li class="card card--done" data-page-node-id="LhVrvt84kH8VKFyCqDFFLe">
+          <div class="card__favicon" data-page-node-id="jcW2Avs6SDdMhv2tBnZlHv">B</div>
+          <div class="card__body" data-page-node-id="uYL6u1owkl5HdYQWyWDU7S">
+            <div class="card__srcline" data-page-node-id="auAIP98vGGao4aIBAhBrs7">
+              <span class="u-meta" data-page-node-id="AQKsB96MgEeO61IOMfeoEo">blog.vllm.ai</span>
+              <span class="card__dot" data-page-node-id="jKgQ2mITAz50SBIK0s7Lxn"></span>
+              <span class="u-meta" data-page-node-id="PyAehAXfcgDLyYygIGFmxc">3 天前</span>
+            </div>
+            <a class="u-title card__title" href="klipp-02-card-detail.html" data-page-node-id="8ZqvnyYGhEQSOlGOAG6wUi">vLLM V1：核心架构重构与调度器解耦</a>
+            <span class="card__summary" data-page-node-id="lzl53CQCjZK5ede6GTGaXW">调度器与执行器解耦后，连续批处理的调度开销显著下降。</span>
+            <div class="card__foot" data-page-node-id="RmzAfzW2sANybwSPVcrDRJ">
+              <div class="card__tags" data-page-node-id="qphNxyKNhp9A5Df2fMuFnE">
+                <span class="tag tag--topic" data-page-node-id="YWvIVuYfQHGjoIb2VrJEca">连续批处理</span>
+                <span class="tag tag--form" data-page-node-id="xm7zcFXySPBwvX3nqcvvwr">工具</span>
+                <span class="card__more" data-page-node-id="DMm063jipottyecPBOSFOw">+2</span>
+              </div>
+              <div class="card__foot-spacer" data-page-node-id="HZfW0fPmvfaWdbDgapuvav"></div>
+              <div class="card__impact" data-page-node-id="XhuMdVbyR6iBMQHKp1uTmZ">
+                <span class="chip chip--enrich" data-page-node-id="A6bebTqO3UWEzGF236Bc0L">ENRICH ×1</span>
+              </div>
+            </div>
+          </div>
+        </li>
+
+      </ul>
+    </main>
+
+    <!-- 栏间分割线：独立 1px 网格轨道 -->
+    <div class="klipp-divider" role="presentation" data-page-node-id="MJZL7Sy1XIvBWabmmQkiqL"></div>
+
+    <!-- ============ 右栏 · 知识库动态（产出侧） ============ -->
+    <aside class="klipp-col-editorial" aria-label="知识库动态" data-page-node-id="IU52gTm0A1F8XGNOUQy2s8">
+
+      <header class="pane__head" data-page-node-id="WoCarA2Pgi997C1n7yVXH1">
+        <div class="pane__title" data-page-node-id="uzsKuiPUVP3HEf8L9fH0TI">
+          <h1 class="e-h1" data-page-node-id="5wS0F3cIFShVnqG7nXUk2f">知识库动态</h1>
+        </div>
+        <p class="e-meta" data-page-node-id="AGH8Eu8mG4mSXlYcp8v3lv">4 个知识库 · 共 <span class="klipp-num" data-page-node-id="alnhtkSKfKz2ZZOkNCrJ9a">76</span> 条知识 · 本周新增 <span class="klipp-num" data-page-node-id="VCJi1WbMbTgxC60FVzlBvU">9</span> 条</p>
+      </header>
+
+      <div class="pane__scroll" data-page-node-id="RViGgDZMRPPyYImhucaW9K">
+
+        <!-- ---------- 本次变更（L2 常驻，默认折叠） ---------- -->
+        <section class="section" aria-label="本次变更" data-page-node-id="WZmkGz8Zd0Kf0pweLEDtSL">
+          <div class="section__head" data-page-node-id="oKo47mWkUI0FLJPVCHXY2p">
+            <span class="klipp-label" data-page-node-id="Qg0i2k2HWP2V91H1EIYxj2">本次变更</span>
+            <div class="section__spacer" data-page-node-id="OZv3EpVft04IV2EfjTpoKi"></div>
+            <span class="e-meta" data-page-node-id="SfeYPaElVlOmHUYLSFDa8U">来自「Building effective agents」</span>
+          </div>
+
+          <!-- 展开态：恰好 1 条，用于展示引用片段与撤销 -->
+          <article class="chg is-open" data-page-node-id="2Y1Wju7C2o8TIFFENkGvmK">
+            <div class="chg__row" onclick="this.parentNode.classList.toggle('is-open')" data-page-node-id="ZF5pNJJQHgZ53oBLL69BVA">
+              <span class="chip chip--add" data-page-node-id="rUat3WFoZpfa4XzRKSyPwz">ADD</span>
+              <span class="chg__text" data-page-node-id="Uirh9rYgPXQCGG4L58ZIa1">新增「workflow 与 agent 的选择边界」</span>
+              <span class="chg__kb" data-page-node-id="1PrQ6h9o0QA7zasheZDvkD">AI 产品设计 · v6</span>
+              <svg class="chg__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="pLsqfLrkQ3RdKMENdTVnA7"><path d="M9 6l6 6-6 6" data-page-node-id="uGsTRcd0rmpqT80zNpDmAv"/></svg>
+            </div>
+            <div class="chg__panel" data-page-node-id="YbEgOSWVRYZCdINzDGXQ5w">
+              <p class="e-body" data-page-node-id="8C881w3WI2ugKWOCqBJ37X">写入到「核心知识 → Agent 编排」下：当任务边界可以被预先枚举时，用固定 workflow 组合；只有在边界不可枚举、且失败可被廉价回滚时，才付出 agent 自主性的代价。</p>
+              <blockquote class="e-quote" data-page-node-id="uHYYVmb5p7KsmEhGJF3KMy">Agents can be used for open-ended problems where it's difficult or impossible to predict the required number of steps, and where you can't hardcode a fixed path.</blockquote>
+              <p class="e-meta" data-page-node-id="05gqVwtWpCSHo4JjIpdfZs">依据段落 ¶7 · anthropic.com · 抓取于今日 14:32</p>
+              <div class="chg__acts" data-page-node-id="2PsYvvr3qHFIMnJwWj2oVR">
+                <a class="btn btn--secondary btn--sm" href="klipp-06-knowledge-base.html" data-page-node-id="e7bJ7zaEo1FJZBW110KXyT">在知识库中查看</a>
+                <button class="btn btn--quiet btn--sm" type="button" data-page-node-id="Kf9G5sSTrrGPMv8d7YIIzU">撤销此变更</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- 折叠态 -->
+          <article class="chg" data-page-node-id="0bxlXlVKHc7S2FllkGqvVc">
+            <div class="chg__row" onclick="this.parentNode.classList.toggle('is-open')" data-page-node-id="IqQlDGLGZjCq54n5f1dqMH">
+              <span class="chip chip--add" data-page-node-id="JNj56xnZylDZZGNC7xndhJ">ADD</span>
+              <span class="chg__text" data-page-node-id="C1DMgWhR5sqfPcqame4TIl">新增「三类编排模式的失败成本对比」</span>
+              <span class="chg__kb" data-page-node-id="wnXTFTWHMmPUqatv5NMlg2">AI 产品设计 · v6</span>
+              <svg class="chg__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="L5OC1yLgxD6fQLjoxcNokw"><path d="M9 6l6 6-6 6" data-page-node-id="UbcHQ7jGNI8RtH7ln3t8EM"/></svg>
+            </div>
+            <div class="chg__panel" data-page-node-id="q8MtSxwePowXvxnAqkadG7">
+              <p class="e-body" data-page-node-id="9BU5H3oQ4h0c2NzSsDaKS7">补入「方法与实践」区，与既有的 Eval 驱动迭代条目并列。</p>
+            </div>
+          </article>
+
+          <article class="chg" data-page-node-id="0wZ7IsYRvTHGO9k4mobkUE">
+            <div class="chg__row" onclick="this.parentNode.classList.toggle('is-open')" data-page-node-id="ZQdvbZn2yBCBk5J7hGKC04">
+              <span class="chip chip--enrich" data-page-node-id="6UzW5qnskfif9xwK6cvSbj">ENRICH</span>
+              <span class="chg__text" data-page-node-id="jUgitHQDQJbDiBHuKK21XM">补充「Eval 驱动迭代」的前置条件</span>
+              <span class="chg__kb" data-page-node-id="QPnMNJoDsZ579GCiTFMY90">AI 产品设计 · v6</span>
+              <svg class="chg__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="0RUcmh9mwQwRDte1bh05Bn"><path d="M9 6l6 6-6 6" data-page-node-id="aaEjOApSP5EHDY2HNuQy2D"/></svg>
+            </div>
+            <div class="chg__panel" data-page-node-id="dhtluhi6GB0slBCGMQEqjY">
+              <p class="e-body" data-page-node-id="k8MfGgJNjmhhHAs08Aov7Z">在既有结论后追加适用条件：评测集需先覆盖真实失败模式，否则 eval 分数提升不反映线上表现。</p>
+            </div>
+          </article>
+
+          <!-- L0 静默：只在日志中出现，不占主界面 -->
+          <div class="silentlog" data-page-node-id="dSnYLZsnnhmbgcHMD7DEhb">
+            <div class="silentlog__row" data-page-node-id="AfDHBMM6w7Gm3itgjUTlHw"><span data-page-node-id="pKIo1kffsWmnTQFIiZZiVA">DUPLICATE</span><span data-page-node-id="HIywKRYfdNq5O7Hbruld7w">「agent 与 workflow 的区别」已存在，仅追加来源引用</span></div>
+            <div class="silentlog__row" data-page-node-id="GJmE8QafgjRGQIPRKCa718"><span data-page-node-id="RFJn7qBqPw5TEGFVVT0rDf">IGNORE</span><span data-page-node-id="XN6uFuYPJeSdJKmzvyIaIA">页脚订阅区块与推荐阅读，无实质信息</span></div>
+          </div>
+        </section>
+
+        <!-- ---------- 知识库列表 ---------- -->
+        <section class="section" aria-label="知识库列表" data-page-node-id="4OnlOgscpXvxznIUHzVvSI">
+          <div class="section__head" data-page-node-id="l6CGIuYwnLLdp8WvxzdGrG">
+            <span class="klipp-label" data-page-node-id="bhsovHXOhAI8LtSzZbIE5A">我的知识库</span>
+            <div class="section__spacer" data-page-node-id="UPBGrP4UYRcV7ql2we2M1L"></div>
+            <span class="e-meta" data-page-node-id="ZwmTmOAq1tf0HTGFJjfhnD">按最近更新</span>
+          </div>
+
+          <a class="kb is-target" id="l1-target" href="klipp-06-knowledge-base.html" data-page-node-id="TFTLeFAY1xKNMQL6pEXYMU">
+            <div class="kb__top" data-page-node-id="4ww1bCi2a70XwlaIupoWON">
+              <span class="kb__name" data-page-node-id="oLtuLocbqllB7Z8F4gqyz1">AI 产品设计与 Agent 落地</span>
+              <span class="kb-counter" id="kb-counter" data-page-node-id="tlHW3UwtGuiEykRn2IjO7T">23</span>
+            </div>
+            <div class="kb__foot" data-page-node-id="pfUIdvNpM7uJMwJKm2MbMc">
+              <span class="e-meta" data-page-node-id="Aft22gaCeSHnBEddFsvMzL">v6 · 8 张来源卡片</span>
+              <div class="kb__foot-spacer" data-page-node-id="WPKebVFNV5qISQU1up5YCg"></div>
+              <span class="badge-unread" data-page-node-id="vSA86OcwMI4YuAymV9WMEl">1</span>
+              <span class="e-meta" data-page-node-id="ADiMDMSmmyQPpH26CabpLe">刚刚更新</span>
+            </div>
+          </a>
+
+          <a class="kb" href="klipp-06-knowledge-base.html" data-page-node-id="trmnjW4noX148uU4FfaHMY">
+            <div class="kb__top" data-page-node-id="LNWw1DEXtMjtwydslLex9S">
+              <span class="kb__name" data-page-node-id="k1XOLQtVH39V99tKAC3RtM">模型评测方法论</span>
+              <span class="kb-counter" data-page-node-id="DR4nJwZsJylTmQ1gCZHR3h">18</span>
+            </div>
+            <div class="kb__foot" data-page-node-id="rGBC3Bnjia13cgtiN45glX">
+              <span class="e-meta" data-page-node-id="akrgypGioS5yrFdyYrXh1X">v5 · 7 张来源卡片</span>
+              <div class="kb__foot-spacer" data-page-node-id="G9I6aWQHIrjvrGZMyR4xC9"></div>
+              <span class="badge-unread" data-page-node-id="5ObIqJUYPRGGXBIzEP6s2f">1</span>
+              <span class="e-meta" data-page-node-id="Gn9rOkfHyWYtq5LUfXYdiJ">昨天</span>
+            </div>
+          </a>
+
+          <a class="kb" href="klipp-06-knowledge-base.html" data-page-node-id="36MyUJyVlgyeZVGvQyeU2p">
+            <div class="kb__top" data-page-node-id="yOsKFsSNtvR2LkC4MPGQal">
+              <span class="kb__name" data-page-node-id="WL3fWs74sJdY441KmXFkQR">LLM 推理与服务化</span>
+              <span class="kb-counter" data-page-node-id="kqXH79daffmUfiBdaCGxuH">23</span>
+            </div>
+            <div class="kb__foot" data-page-node-id="egxZQQy0UYNUqSfV0m4Deg">
+              <span class="e-meta" data-page-node-id="uhVb0gIpnCAwEPpSwBwuo9">v7 · 9 张来源卡片</span>
+              <div class="kb__foot-spacer" data-page-node-id="cAWGtxbJXKgEwP0jscmlhL"></div>
+              <span class="e-meta" data-page-node-id="SmGnhD5F0mr3MsPl4GIZmg">昨天</span>
+            </div>
+          </a>
+
+          <a class="kb" href="klipp-06-knowledge-base.html" data-page-node-id="KRMQioTmtGCyg3nJEA3qMF">
+            <div class="kb__top" data-page-node-id="HH5ZYzJzvXL3mtmlt2Gy1N">
+              <span class="kb__name" data-page-node-id="qnyXJ3CwPPq70HXlDrsMjN">2027 秋招 · AI 产品 / Infra</span>
+              <span class="kb-counter" data-page-node-id="5Gy5ibw13aaHaoUrbJ3oKC">14</span>
+            </div>
+            <div class="kb__foot" data-page-node-id="Rk85fkBvuAL3FUAOtawdoz">
+              <span class="e-meta" data-page-node-id="nzTRAEZtZolfdses2WUvOq">v4 · 6 张来源卡片</span>
+              <div class="kb__foot-spacer" data-page-node-id="p0r63wRVwqu4i9DHCMxPC3"></div>
+              <span class="e-meta" data-page-node-id="RAquwZ90hPRmE9UwGUABIq">3 天前</span>
+            </div>
+          </a>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- L1 连线层：pointer-events:none，不阻塞输入 -->
+    <svg class="l1-layer" aria-hidden="true" data-page-node-id="ikHRWSeGoVxleq4P3gxXn9">
+      <path id="l1-path" class="l1-path l1-path--freeze" d="" data-page-node-id="EOcVOj5W9xE0i93gBdADza"></path>
+    </svg>
+  </div>
+</div>
+
+<!-- 原型注释条：在双栏容器之外、随文档流。
+     固定在视口内的任何位置都会压住某个可滚动内容，加留白只是把问题推给下一个条目。 -->
+<div class="protonote">
+  <span class="protonote__k">原型说明</span>
+  <span class="protonote__t">左栏首张卡片到右栏「AI 产品设计」的细线即 L1 入库连线，实际为 400ms 一次性描线、不重播、播完不留痕；此处为静态定格。</span>
+  <button class="btn btn--secondary btn--sm" id="l1-replay" type="button" data-page-node-id="UH40wv9ZFdlwSxklPmRYIu">重播入库连线</button>
+</div>
+<div id="l1-note" hidden></div>
+
+<script>
+/* ==========================================================================
+   L1 连线：按元素实测坐标绘制，避免硬编码错位
+   静态定格 = 停在描完瞬间（.l1-path--freeze）
+   重播     = 走完整生命周期 400ms 描线 → 60ms 驻留 → 140ms 淡出
+   ========================================================================== */
+(function () {
+  var shell  = document.querySelector('.klipp-shell');
+  var src    = document.getElementById('l1-source');
+  var tgt    = document.getElementById('l1-target');
+  var path   = document.getElementById('l1-path');
+  var note   = document.getElementById('l1-note');
+  var count  = document.getElementById('kb-counter');
+  var replay = document.getElementById('l1-replay');
+  if (!shell || !src || !tgt || !path) return;
+
+  var TENSION = 0.42;   /* 与 --l1-curve-tension 一致：控制点水平外推形成扁平 S 弯 */
+
+  function geometry() {
+    var base = shell.getBoundingClientRect();
+    var a = src.getBoundingClientRect();
+    var b = tgt.getBoundingClientRect();
+
+    var x1 = a.right - base.left - 12;
+    var y1 = a.top + a.height / 2 - base.top;
+    var x2 = b.left - base.left + 4;
+    var y2 = b.top + b.height / 2 - base.top;
+
+    var dx = (x2 - x1) * TENSION;
+    path.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + (x1 + dx) + ',' + y1 + ' ' + (x2 - dx) + ',' + y2 + ' ' + x2 + ',' + y2);
+
+    var len = path.getTotalLength();
+    path.style.setProperty('--l1-len', len);
+
+    /* 旁注位置由 CSS 固定在右下角（见 .l1-note），此处只负责显示 */
+    if (note) note.hidden = false;
+  }
+
+  function play() {
+    path.classList.remove('l1-path--freeze');
+    path.style.animation = 'none';
+    /* 强制重排以重置动画 */
+    void path.getBoundingClientRect();
+    path.style.animation = '';
+
+    count.classList.remove('is-bumped');
+    /* 计数器在连线抵达时才跳动，形成「线到 → 数字跳」的因果 */
+    window.setTimeout(function () {
+      count.textContent = String(Number(count.textContent) + 1);
+      count.classList.add('is-bumped');
+    }, 400);
+
+    /* 生命周期结束后回到静态定格，便于反复查看 */
+    window.setTimeout(function () {
+      path.classList.add('l1-path--freeze');
+      path.style.animation = 'none';
+      count.textContent = '23';
+      count.classList.remove('is-bumped');
+    }, 900);
+  }
+
+  geometry();
+  window.addEventListener('resize', geometry);
+  document.querySelector('.klipp-col-utility').addEventListener('scroll', geometry);
+  document.querySelector('.klipp-col-editorial').addEventListener('scroll', geometry);
+  if (replay) replay.addEventListener('click', play);
+})();
+</script>
+
+</body>
+</html>
