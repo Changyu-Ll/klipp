@@ -28,7 +28,12 @@ const TIMEOUT_MS = 15000;
 const argv = process.argv.slice(2);
 let urls = [];
 if (argv[0] === '--file') {
-  urls = readFileSync(argv[1], 'utf8').split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'));
+  const raw = readFileSync(argv[1], 'utf8');
+  /* 剥 BOM：候选链接列表多半是从浏览器或 Excel 里复制出来存的文本文件，
+     带 BOM 时第一个 URL 会变成 "\uFEFFhttps://..." —— BOM 不是空白字符，
+     trim() 剥不掉，抓取会以一个看不出原因的错误失败。 */
+  const clean = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
+  urls = clean.split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'));
 } else {
   urls = argv.filter(Boolean);
 }

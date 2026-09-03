@@ -1,0 +1,62 @@
+# ============================================================================
+# Docker 构建上下文排除清单
+# ----------------------------------------------------------------------------
+# 两个目的：
+#   1. 安全 —— .env 含真实 API Key，绝不能进构建上下文
+#      （即使 Dockerfile 里不 COPY 它，上下文本身也会被传给 daemon 并留在缓存层）
+#   2. 速度 —— node_modules 与 .next 有几百 MB，传输和缓存都很慢，
+#      而它们会在镜像里重新生成，拷进去反而可能覆盖成错误的平台产物
+#      （宿主机是 macOS/arm64，容器是 linux，原生模块不通用）
+# ============================================================================
+
+# 密钥 —— 最重要的一条
+.env
+.env.*
+!.env.example
+
+# 依赖与构建产物
+node_modules
+.next
+out
+build
+dist
+eval/node_modules
+*.tsbuildinfo
+next-env.d.ts
+
+# 版本控制与编辑器
+.git
+.gitignore
+.idea
+.vscode
+.DS_Store
+
+# 测试与调试产物
+coverage
+playwright-report
+test-results
+.playwright-cli
+
+# 设计稿与评测素材：不参与运行，约几 MB，没必要进镜像
+design
+design-v2
+
+# 评测产物
+eval/predictions.csv
+eval/metrics.json
+eval/metrics.md
+eval/confusion.md
+eval/.fetch-cache.json
+eval/REPORT.md
+
+# 种子抓取缓存
+.cache
+
+# 日志
+*.log
+npm-debug.log*
+
+# Docker 自身
+Dockerfile
+docker-compose*.yml
+.dockerignore

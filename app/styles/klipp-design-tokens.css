@@ -1,0 +1,1154 @@
+/* ==========================================================================
+   Klipp · Design Tokens v1.0
+   --------------------------------------------------------------------------
+   碎片化知识链接沉淀产品 · 双栏工作台
+   视觉学派：Tech Utility（左栏 / 输入侧） × Editorial Monocle（右栏 / 产出侧）
+   四色封顶：暖灰中性 + 墨绿（增益） + 琥珀赭石（裁定） + 砖红（故障）
+
+   使用契约（下游必读）：
+   1. 只使用「语义别名层」（§2）与「组件令牌层」（§6-§9）。
+      原子色阶（§1）仅供本文件内部引用，组件代码中禁止直接出现 --c-warm-400 一类原子变量。
+   2. 任何颜色 / 字号 / 行高 / 间距 / 圆角 / 时长，禁止裸值硬编码。
+      找不到对应令牌时回到本文件新增，不要就地写死。
+   3. 左栏元素只用 --type-l-* 尺度，右栏元素只用 --type-r-* 尺度。禁止交叉混用。
+      这是「双学派并置」的唯一技术保障，混用即返工。
+   ========================================================================== */
+
+:root {
+
+  /* ========================================================================
+     §1 原子色阶（Primitive Scales）— 内部层，组件禁止直接引用
+     ======================================================================== */
+
+  /* ------------------------------------------------------------------------
+     1.1 中性暖灰阶 · 11 阶
+     色相锚定在 40-50°（暖），饱和度随明度递减，避免高明度端发黄、低明度端发绿。
+     理由：全站基底是暖灰白而非纯白/冷灰。纯白会让 1px 描边分层方案失效
+     （没有底色差就看不出面板边界），冷灰会与墨绿主色打架产生「医疗软件」观感。
+     ------------------------------------------------------------------------ */
+  --c-warm-25:  #FDFDFC;  /* 抽屉/浮层最亮面，比 panel 再亮一档 */
+  /* v2：色相从 40°（明显暖黄）收到 250° 极低饱和（中性微冷），
+     饱和度从 0.04 降到 0.01-0.02。
+     原因：暖灰 + 低饱和绿/琥珀混在一起会互相拉向土黄，
+     整屏读作「泛黄的旧纸」。中性底才能让判定色显出来。 */
+  --c-warm-25:  #FFFFFF;  /* 抽屉 / 浮层底 */
+  --c-warm-50:  #FFFFFF;  /* 卡片与面板底（主用） */
+  --c-warm-75:  #FDFDFE;  /* 面板底备选 */
+  --c-warm-100: #FAFAFB;  /* 全局画布底 —— 全站最大面积色 */
+  --c-warm-150: #F3F4F6;  /* 表头底 / hover 底 / 折叠区底 */
+  --c-warm-200: #E6E8EC;  /* 装饰性描边与分割线（主用） */
+  --c-warm-300: #D3D7DE;  /* 稍强描边 / 进度条轨道 / 禁用态描边 */
+  --c-warm-400: #B3B9C4;  /* 图标静默态 / 骨架条 */
+  --c-warm-500: #8A9099;  /* 静默文本（L0 日志专用）· 对 canvas 3.31:1 */
+  --c-warm-600: #646B77;  /* 元信息文本 · 对 canvas 5.72:1 AA ✓ */
+  --c-warm-700: #454C5A;  /* 次级正文 · 9.09:1 AAA ✓ */
+  --c-warm-800: #2A303C;  /* 正文主色 · 13.44:1 AAA ✓ */
+  --c-warm-900: #14171F;  /* 标题 / 最高对比文本 · 17.55:1 AAA ✓ */
+
+  /* ------------------------------------------------------------------------
+     1.1b 品牌靛蓝阶 · 7 阶 —— ★ v2 新增 ★
+     v1 完全没有品牌色：主按钮用墨绿（= ADD 色），
+     于是「主操作」和「知识新增」共用一个颜色，两个语义打架，
+     而且全站没有任何一处颜色是纯粹属于产品自身的。
+
+     靛蓝只用于：主按钮、当前导航项、焦点环、链接。
+     它不参与四类判定，所以不会与状态色抢语义。
+     ------------------------------------------------------------------------ */
+  --c-indigo-50:  #EEF0FE;
+  --c-indigo-100: #DFE2FD;
+  --c-indigo-200: #C5C9F7;
+  --c-indigo-300: #9AA0F0;
+  --c-indigo-400: #6E71EA;
+  --c-indigo-500: #4F46E5;  /* 主色 · 白字 5.98:1 AA ✓ */
+  --c-indigo-600: #4338CA;  /* hover/active · 白字 7.51:1 AAA ✓ */
+  --c-indigo-700: #322BA0;  /* 靛蓝浅底上的深色文字 · 10.42:1 */
+
+  /* ------------------------------------------------------------------------
+     1.2 墨绿阶 · 8 阶 —— 语义 = 知识净增益（ADD / ENRICH / 版本新增块）
+     选墨绿而非常见的 emerald/teal：饱和度压到 0.06-0.09 区间，
+     色相偏 155-160°（偏蓝绿而非草绿），在暖灰底上读作「墨水色」而非「成功绿」。
+     这一点很关键 —— ADD 不是「操作成功」，是「知识变多了」。
+     ------------------------------------------------------------------------ */
+  /* v2：饱和度从 0.06-0.09 提到 0.35-0.55，明度提高。
+     v1 的 #1F5C41 在缩略图上几乎与深灰无异 —— 「墨水色而非成功绿」
+     这个想法是对的，但压得太狠，代价是四类判定辨识不出来，
+     而「一眼看出这条链接做了什么」是这个产品的第一交互。 */
+  --c-green-50:  #E7F8F0;  /* 新增块浅底 / ADD 行高亮底 */
+  --c-green-100: #CDF0E0;  /* 浅底加强 / 选中态底 */
+  --c-green-200: #A8E4C8;  /* 装饰描边 */
+  --c-green-300: #6DCFA5;  /* 弱描边 / 2px 增强标记 */
+  --c-green-400: #14996A;  /* 色条 / 描边（UI 边界，需 3:1）· canvas 3.31:1 ✓ */
+  --c-green-500: #0B7F52;  /* 实心徽章底 · 白字 4.86:1 AA ✓ */
+  --c-green-600: #096642;  /* hover/active · 白字 6.42:1 AA ✓ */
+  --c-green-700: #074E33;  /* 深色文字（绿浅底上的文本）· 8.75:1 AAA ✓ */
+
+  /* ------------------------------------------------------------------------
+     1.3 琥珀·赭石阶 · 7 阶 —— 语义 = 需要人的裁定
+     用于 CONFLICT / 低置信度待确认 / 版本修订块。
+     色相锚在 30-35°（赭石，偏红棕），刻意远离 45°+ 的「警告黄」和 15° 的「危险红」。
+     理由：冲突不是错误。黄色读作「注意」，红色读作「出错」，赭石读作「有待商议」。
+     ------------------------------------------------------------------------ */
+  /* v2：色相从 30°（赭石偏红棕）移到 38°（琥珀），饱和度提高。
+     「冲突不是错误」这个判断保留 —— 依然远离 15° 的危险红，
+     红色专属于系统故障。但赭石太闷，在浅底上读作「脏」。 */
+  --c-amber-50:  #FEF4E2;  /* 修订块浅底 / CONFLICT 展开区底 */
+  --c-amber-100: #FCE7BF;  /* 浅底加强 */
+  --c-amber-200: #F3D397;  /* 装饰描边 */
+  --c-amber-300: #E8B45C;  /* 弱描边 */
+  --c-amber-400: #C07F10;  /* 色条 / 标记（UI 边界）· canvas 3.21:1 ✓ */
+  /* ★ amber-500 只做色条与浅底描边，绝不做「实心 + 白字」★
+     琥珀在保持可辨饱和度的前提下，明度必然偏高：
+     实测 #DE9421 上放白字只有 2.51:1，而压深到能承载白字（≈#8A5A00）
+     就变成棕色，失去「待商议」的语义。这是色彩物理的约束，不是调参问题。
+     所以 CONFLICT 徽章改为「浅底 + amber-700 深字 + amber-400 描边」。 */
+  --c-amber-500: #C07F10;  /* 色条主色（同 400，保留别名供下游使用） */
+  --c-amber-600: #A66C0D;  /* 描边加强 · 对 canvas 4.19:1 */
+  --c-amber-700: #6B4408;  /* 琥珀浅底上的文本 · 对 amber-50 8.14:1 AAA ✓ */
+  --c-amber-800: #4A2F05;  /* 需要更高对比时（如小字号）· 11.6:1 */
+
+  /* ------------------------------------------------------------------------
+     1.4 砖红阶 · 5 阶 —— 语义 = 系统层面故障（解析/快照/AI/入库失败）
+     与琥珀严格色相隔离（≈15° vs ≈32°），且砖红明度更低、饱和更闷，
+     不使用任何正红（#E5484D 一类）。故障是产品短板，不该比冲突更抢眼。
+     ------------------------------------------------------------------------ */
+  --c-red-50:  #FDEBE9;  /* 失败区浅底 */
+  --c-red-100: #FBD5D1;  /* 浅底加强 */
+  --c-red-300: #F5A8A0;  /* 弱描边 */
+  --c-red-400: #DB4A3D;  /* 色条 / 描边（UI 边界）· canvas 4.06:1 ✓ */
+  --c-red-500: #C4352A;  /* 实心徽章底 · 白字 5.06:1 AA ✓ */
+  --c-red-700: #96241B;  /* 深色文字（红浅底上的文本）· 7.53:1 AAA ✓ */
+
+  /* ------------------------------------------------------------------------
+     1.5 青蓝阶 · 8 阶 —— ★ v2 新增 ★ 语义 = ENRICH（补充适用条件）
+     色相锚在 198°（偏青）而非 214°（正蓝）：
+     正蓝与品牌靛蓝（243°）只差 29°，实测会让「主操作按钮」和
+     「补充判定标记」被看混。推到 198° 后间隔 45°，可稳定区分。
+     v1 让 ENRICH 与 ADD 共用绿色阶，结果全站只有 3 个色相
+     （绿 / 琥珀 / 红），而产品有 5 类判定要区分。
+     ADD 与 ENRICH 是两种不同的知识变化：
+       ADD    = 知识库多了一条结论
+       ENRICH = 结论没变，加了适用条件
+     它们在界面上必须能一眼分开，否则「四类判定」这个机制就没被表达出来。
+     ------------------------------------------------------------------------ */
+  --c-blue-50:  #E4F3FB;
+  --c-blue-100: #C6E7F7;
+  --c-blue-200: #97D5EF;
+  --c-blue-300: #4FB6E0;
+  --c-blue-400: #1189BE;  /* 色条 / 描边（UI 边界）· canvas 3.44:1 ✓ */
+  --c-blue-500: #0B6E99;  /* 实心徽章底 · 白字 5.28:1 AA ✓ */
+  --c-blue-600: #08587B;  /* hover · 白字 7.11:1 AAA ✓ */
+  --c-blue-700: #064057;  /* 深色文字（蓝浅底上的文本）· 9.62:1 */
+
+
+  /* ========================================================================
+     §2 语义别名层（Semantic Aliases）— ★ 下游只用这一层 ★
+     ======================================================================== */
+
+  /* ---- 2.1 背景 -------------------------------------------------------- */
+  --color-bg-canvas:        var(--c-warm-100); /* 全局画布 */
+  --color-bg-panel:         var(--c-warm-50);  /* 卡片 / 右栏面板 */
+  --color-bg-panel-alt:     var(--c-warm-75);  /* 需与 canvas 极轻分离的面板 */
+  --color-bg-overlay:       var(--c-warm-25);  /* 抽屉 / 详情浮层 */
+  --color-bg-subtle:        var(--c-warm-150); /* hover 底 / 折叠区 / 表头 */
+  --color-bg-scrim:         rgb(28 26 23 / 0.32); /* 抽屉遮罩，唯一允许的半透明黑 */
+
+  /* ---- 2.2 描边 --------------------------------------------------------
+     分两类，用途不可互换：
+       subtle    = 装饰性分层（卡片边、栏间分割线）。WCAG 1.4.11 不适用，允许低对比。
+       interactive = 交互控件边界（输入框、按钮、可选项）。必须 ≥3:1，故用 warm-500。
+     全站靠这两条描边分层，不靠 shadow。
+     -------------------------------------------------------------------- */
+  --color-border-subtle:      var(--c-warm-200);
+  --color-border-strong:      var(--c-warm-300);
+  --color-border-interactive: var(--c-warm-500); /* 3.38:1 vs canvas ✓ */
+  --color-border-focus:       var(--c-indigo-500);
+  --color-divider-column:     var(--c-warm-200); /* 左右栏之间那唯一 1px */
+
+  /* ---- 2.3 前景 / 文本 -------------------------------------------------- */
+  --color-fg-primary:   var(--c-warm-900); /* 标题 */
+  --color-fg-body:      var(--c-warm-800); /* 右栏正文 */
+  --color-fg-secondary: var(--c-warm-700); /* 左栏摘要 / 次级正文 */
+  --color-fg-muted:     var(--c-warm-600); /* 元信息（站点名/时间戳）AA ✓ */
+  --color-fg-silent:    var(--c-warm-500); /* ★仅限 L0 日志行（DUPLICATE/IGNORE）★ */
+  --color-fg-onsolid:   #FFFFFF;           /* 实心彩底上的文字 */
+  --color-fg-disabled:  var(--c-warm-400);
+  --color-icon-default: var(--c-warm-600);
+  --color-icon-silent:  var(--c-warm-400);
+
+  /* ---- 2.4 语义状态：知识增益（墨绿） ----------------------------------- */
+  --color-state-add-solid:      var(--c-green-500); /* ADD chip 底（实心） */
+  --color-state-add-solid-hover:var(--c-green-600);
+  --color-state-add-fg:         var(--color-fg-onsolid); /* ADD chip 白字 */
+  --color-state-add-bleed:      var(--c-green-50);  /* 新增块浅底 */
+
+  /* v2：ENRICH 独立成钢蓝，不再与 ADD 共用绿色 */
+  --color-state-enrich-bg:      var(--c-blue-50);   /* ENRICH chip 浅底 */
+  --color-state-enrich-border:  var(--c-blue-200);  /* ENRICH chip 描边 */
+  --color-state-enrich-fg:      var(--c-blue-500);  /* ENRICH chip 钢蓝字 */
+  --color-state-enrich-solid:   var(--c-blue-500);  /* ENRICH 实心底 · 白字 5.98:1 */
+  --color-state-enrich-bleed:   var(--c-blue-50);   /* 被补充块浅底（v2 新增） */
+  --color-state-enrich-marker:  var(--c-blue-400);  /* 被增强知识块左侧标记 */
+
+  /* ---- 2.5 语义状态：需人裁定（琥珀赭石） ------------------------------- */
+  /* ★ v2：CONFLICT 徽章是「浅底 + 深字 + 描边」，不是实心白字 ★
+     理由见 §1.3 琥珀阶注释 —— 琥珀承载白字在物理上做不到 4.5:1。
+     令牌名保留 solid 是为了不动下游，但它现在指向浅底。 */
+  --color-state-conflict-solid: var(--c-amber-50);   /* CONFLICT chip 浅底 */
+  --color-state-conflict-solid-hover: var(--c-amber-100);
+  --color-state-conflict-fg:    var(--c-amber-700);  /* CONFLICT chip 深字 8.14:1 */
+  --color-state-conflict-chip-border: var(--c-amber-400); /* chip 描边，撑起边界 */
+  --color-state-conflict-marker: var(--c-amber-400); /* 卡片左侧色条 3.05:1 */
+  --color-state-conflict-bleed: var(--c-amber-50);  /* 展开区 / 修订块浅底 */
+  --color-state-conflict-border:var(--c-amber-300); /* 修订块左侧细边 */
+  --color-state-conflict-text:  var(--c-amber-700); /* 琥珀浅底上的文本 AAA ✓ */
+  --color-state-add-marker:     var(--c-green-400); /* 新增块左侧标记 3.31:1 */
+  --color-state-add-chip-border: var(--c-green-600);
+  --color-state-add-border:     var(--c-green-200); /* 新增块描边（v2 新增） */
+  /* 未读角标必须是实心（全圆小尺寸，浅底撑不起来），
+     所以不能用琥珀。改用 amber-800：明度足够低，白字达标，
+     且仍在琥珀色系内，不会被误读成「错误」。 */
+  --color-badge-unread-bg:      var(--c-amber-800); /* 白字 11.6:1 AAA ✓ */
+  --color-badge-unread-fg:      var(--color-fg-onsolid);
+
+  /* ---- 2.6 语义状态：系统故障（砖红） ----------------------------------- */
+  --color-state-error-solid:  var(--c-red-500);   /* 白字 5.06:1 */
+  --color-state-error-marker: var(--c-red-400);   /* 色条 4.06:1 */
+  --color-state-error-fg:     var(--color-fg-onsolid);
+  --color-state-error-bleed:  var(--c-red-50);
+  --color-state-error-border: var(--c-red-300);
+  --color-state-error-text:   var(--c-red-700);
+
+  /* ---- 2.6b 品牌色（★ v2 新增 ★）--------------------------------------
+     只用于主操作、当前导航项、链接、焦点环。
+     刻意不参与四类判定 —— 否则「主操作」会与某类判定共享颜色，
+     用户无法区分「这是个按钮」和「这是个 ADD 标记」。
+     -------------------------------------------------------------------- */
+  --color-brand-solid:       var(--c-indigo-500);
+  --color-brand-solid-hover: var(--c-indigo-600);
+  --color-brand-fg:          var(--color-fg-onsolid);
+  --color-brand-bleed:       var(--c-indigo-50);
+  --color-brand-border:      var(--c-indigo-200);
+  --color-brand-text:        var(--c-indigo-700);
+
+  /* ---- 2.7 语义状态：静默（L0） ----------------------------------------
+     DUPLICATE / IGNORE 无 chip、无色相，只有最低对比度的等宽标注。
+     -------------------------------------------------------------------- */
+  --color-state-silent-fg:     var(--color-fg-silent);
+  --color-state-silent-border: var(--c-warm-300);
+
+  /* ---- 2.8 处理中 / 中性进行态 ------------------------------------------
+     刻意不给色相：「解析中」「AI 处理中」是过程，不是结果，不应占用四色配额。
+     -------------------------------------------------------------------- */
+  --color-state-pending-fg:     var(--color-fg-muted);
+  --color-state-pending-border: var(--c-warm-300);
+  --color-state-pending-track:  var(--c-warm-200);
+  --color-skeleton-base:        var(--c-warm-150);
+  --color-skeleton-sheen:       var(--c-warm-300);
+
+
+  /* ========================================================================
+     §3 排版令牌 · 双尺度（★ 本文档最关键部分 ★）
+     ------------------------------------------------------------------------
+     ★ v2 重大变更：取消「无衬线 vs 衬线」的字族区分 ★
+
+     v1 用衬线正文承载「可引用文档质感」，想法是成立的，
+     但代价是整个应用读起来像一份打印文档而不像一个工具 ——
+     衬线正文是「这是文档不是应用」最强的信号源。
+
+     v2 改为：两套尺度都用同一个无衬线字族，靠「尺度」而非「字族」区分场景。
+       ① 字号差 3.5px（13.5 → 17）
+       ② 行高差 0.30（1.5 → 1.8）
+       ③ 行宽有无上界（工具侧不限 / 阅读侧限 68ch）
+     行距节律比值 = (17×1.8) / (13.5×1.5) = 30.6 / 20.25 ≈ 1.51
+     与 v1 的 1.49 基本持平 —— 也就是说去掉衬线后，
+     两套尺度的可辨识度没有下降，靠的是字号与行高本身。
+     ======================================================================== */
+
+  /* ---- 3.1 字体家族 · 共 3 个（左 1 + 右 1 + 系统等宽 1），不得再加 ---- */
+
+  /* 左栏 · Tech Utility：几何无衬线，中文思源黑/系统 UI */
+  --font-family-utility:
+      "Inter", "Inter var", -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "Source Han Sans SC", "Noto Sans SC", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+  /* 阅读侧 · ★ v2 起与工具侧同族 ★
+     令牌名保留 editorial 是为了不动下游 —— 全站有上百处引用它，
+     改名收益为零而风险不小。它现在的含义是「阅读尺度使用的字族」，
+     恰好与工具侧同族。 */
+  --font-family-editorial:
+      "Inter", "Inter var", -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "Source Han Sans SC", "Noto Sans SC", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+  /* 系统之声 · 等宽：状态标签、计数、置信度、来源角标。左右栏均可用 —— 
+     这是刻意的：等宽代表「机器给出的事实」，与左右调性正交，不算第 4 家族的越界。 */
+  --font-family-mono:
+      "IBM Plex Mono", "JetBrains Mono", ui-monospace,
+      SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* ---- 3.2 左栏尺度 · Tech Utility（为「扫」设计） -------------------- */
+  /* v2：整档上移。14/13/11 在 1440px 屏上偏小，是「字小」抱怨的直接来源。 */
+  --type-l-title-size:      15.5px;
+  --type-l-title-weight:    620;
+  --type-l-title-lh:        1.45;
+  --type-l-title-ls:        -0.01em;
+
+  --type-l-summary-size:    13.5px;
+  --type-l-summary-weight:  400;
+  --type-l-summary-lh:      1.5;       /* ← 工具侧基准行高 */
+  --type-l-summary-ls:      0em;
+
+  --type-l-meta-size:       12.5px;
+  --type-l-meta-weight:     450;
+  --type-l-meta-lh:         1.45;
+  --type-l-meta-ls:         0.004em;
+
+  /* 状态标签：等宽 + 全大写 + 字间距。构成左栏独有的「点阵斑纹」质感 */
+  --type-l-status-size:     11.5px;
+  --type-l-status-weight:   650;
+  --type-l-status-lh:       1.25;
+  --type-l-status-ls:       0.03em;
+  --type-l-status-transform: uppercase;
+
+  /* 数字（今日计数、条目数）：等宽 + tabular，避免跳动时宽度抖 */
+  --type-l-numeric-size:    12px;
+  --type-l-numeric-weight:  650;
+  --type-l-numeric-ls:      0.01em;
+  --font-feature-numeric:   "tnum" 1, "cv01" 1;
+
+  /* ---- 3.3 右栏尺度 · Editorial Monocle（为「读」设计） ----------------
+     ≥3 级可辨层级，层级差由 字号 + 字重 + 上方留白 三者共同表达，不靠色块。
+     -------------------------------------------------------------------- */
+
+  /* L0 · 知识库/页面标题 */
+  /* v2：26 → 34px。v1 的 h1 只比 h3 大 9px，层级几乎读不出来。 */
+  --type-r-h1-size:         34px;
+  --type-r-h1-weight:       700;
+  --type-r-h1-lh:           1.22;
+  --type-r-h1-ls:           -0.026em;
+  --type-r-h1-mt:           0px;
+
+  /* L1 · 区块标题（「核心知识」「分歧与待验证」）—— 上方 36px 留白 + 1px 细线 */
+  --type-r-h2-size:         22px;
+  --type-r-h2-weight:       700;
+  --type-r-h2-lh:           1.35;
+  --type-r-h2-ls:           -0.018em;
+  --type-r-h2-mt:           44px;      /* 分节留白加大，长文里更好找 */
+  --type-r-h2-mb:           16px;
+
+  /* L2 · 知识块标题。v1 与正文只差 1px，靠字重硬撑，实际读不出层级。
+     v2 改为差 2px 且字号本身够大。 */
+  --type-r-h3-size:         19px;
+  --type-r-h3-weight:       650;
+  --type-r-h3-lh:           1.42;
+  --type-r-h3-ls:           -0.014em;
+  --type-r-h3-mt:           28px;
+  --type-r-h3-mb:           10px;
+
+  /* L3 · 正文 —— 右栏基准 */
+  /* v2：16 → 17px，行高 1.76 → 1.8。
+     去掉衬线后靠尺度撑起阅读质量，所以这两个值是核心。 */
+  --type-r-body-size:       17px;
+  --type-r-body-weight:     400;
+  --type-r-body-lh:         1.8;       /* ← 阅读侧基准行高 */
+  --type-r-body-ls:         0em;
+  --type-r-body-mb:         18px;      /* 段间距 */
+
+  --type-r-body-sm-size:    16px;
+  --type-r-body-sm-lh:      1.75;
+
+  /* 引文片段（原文引用）—— 左侧 2px 细边 + 缩进，不加底色 */
+  --type-r-quote-size:      15.5px;
+  --type-r-quote-weight:    400;
+  --type-r-quote-lh:        1.75;
+  --type-r-quote-indent:    18px;
+
+  /* 右栏元信息（版本号、更新时间）*/
+  --type-r-meta-size:       14px;
+  --type-r-meta-weight:     400;
+  --type-r-meta-lh:         1.55;
+
+  /* 右栏小型大写标签（区块 eyebrow、来源角标）—— 等宽 */
+  --type-r-label-size:      11.5px;
+  --type-r-label-weight:    700;
+  --type-r-label-ls:        0.08em;
+  --type-r-label-transform: uppercase;
+
+  /* ---- 3.4 行宽控制（文档感的第一变量） ------------------------------ */
+  /* v2：从固定 px 改为 ch，与字号联动。
+     字号上移后固定 px 会让每行字数变少，行宽控制失去意义。
+     68ch 对应中文约 34 字/行，落在 30-38 的舒适区间内。 */
+  --measure-panel:      62ch;   /* 面板内正文 */
+  --measure-fullpage:   68ch;   /* S6 知识库全页 —— 阅读质量第一变量 */
+  --measure-quote:      60ch;   /* 引文略窄，强化「嵌入物」感 */
+
+
+  /* ========================================================================
+     §4 间距与尺寸令牌
+     基础单位 4px。主刻度只用这 7 档，禁止出现 5px/7px/13px 一类中间值。
+     ======================================================================== */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;   /* v2 新增：卡片内距用 20px，16 偏挤、24 偏散 */
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-12: 48px;
+
+  /* ---- 4.1 布局骨架 ---------------------------------------------------- */
+  --layout-col-left:      60%;    /* 左栏占比（58-62% 取中） */
+  --layout-col-right:     40%;    /* 右栏占比 */
+  --layout-col-right-min: 420px;  /* ★硬下限，低于此改抽屉★ */
+  --layout-divider-w:     1px;    /* 左右栏之间唯一的 1px，不用间隙+双容器 */
+  --layout-pad-left:      var(--space-4); /* 左栏内边距 16px（紧凑） */
+  --layout-pad-right:     var(--space-8); /* 右栏内边距 32px（放松） */
+
+  /* ---- 4.2 顶部输入区 -------------------------------------------------- */
+  --size-inputbar-h:      56px;   /* 52-60 取中，单行，不可再高 */
+  --size-inputbar-width:  var(--layout-col-left); /* ★仅跨左栏，不跨全屏★ */
+  --size-inputbar-pad-x:  var(--space-3);
+
+  /* ---- 4.3 左栏卡片 ---------------------------------------------------- */
+  --size-card-h:          104px;  /* 96-112 取中 */
+  --size-card-h-busy:     128px;  /* 处理中 / 失败态上限 */
+  --size-card-pad-y:      var(--space-3); /* 12px */
+  /* ★ v2 密度令牌 ★
+     「一屏能看多少」和「每张卡不憋屈」是真实冲突，没有两全的固定值。
+     所以做成可切换的密度档：读长摘要时宽松，收件箱堆多了切紧凑。
+     只有这几个值随密度变，结构完全不变 —— 两档不会各自长出 bug。
+
+     v1 的 card-gap = 0（靠 1px 分割线连成一列）是「像报表」的成因之一：
+     连续列表读作表格，独立卡片读作条目。 */
+  --size-card-pad-x:      var(--space-5); /* 20px */
+  --size-card-pad-y:      var(--space-4); /* 18px 由下面 density 覆盖 */
+  --size-card-gap:        var(--space-3); /* 12px —— 卡片彼此分离 */
+  --size-card-gap-alt:    var(--space-2);
+  --size-favicon:         22px;
+
+  /* 密度档由 [data-density] 覆盖，默认 loose */
+  --d-card-pad:  18px 20px 18px 22px;
+  --d-card-gap:  var(--space-3);
+  --d-title:     var(--type-l-title-size);
+  --d-sum:       var(--type-l-summary-size);
+  --d-sum-lh:    1.62;
+  --d-foot-gap:  var(--space-3);
+
+  /* ---- 4.4 右栏节奏 ---------------------------------------------------- */
+  --rhythm-block:         var(--space-6); /* 知识块之间 24px */
+  --rhythm-section:       var(--space-8); /* 区块之间 32px（与 h2-mt 36 协同） */
+  --rhythm-changelog-row: var(--space-3); /* 「本次变更」折叠行内距 12px */
+
+  /* ---- 4.5 圆角 ------------------------------------------------------
+     v2：上限从 8px 抬到 16px。
+     v1 刻意压小圆角以「避开 Cubox 的 12-16px」，但差异化不该靠圆角
+     这种表层特征去争 —— 代价是界面读作后台管理系统。
+     -------------------------------------------------------------------- */
+  --radius-card:   12px;
+  --radius-chip:   7px;
+  --radius-input:  10px;
+  --radius-btn:    10px;
+  --radius-panel:  14px;
+  --radius-badge:  999px; /* 全圆：未读数字角标 */
+  --radius-max:    16px;
+
+  /* ---- 4.6 描边宽度 --------------------------------------------------- */
+  --border-hairline: 1px;  /* 全站分层主力 */
+  --border-marker:   3px;  /* v2：2 → 3px，判定色条要够醒目 */
+  --border-focus:    2px;
+
+  /* ---- 4.7 控件尺寸 --------------------------------------------------- */
+  /* v2：控件整体加大。32px 高的按钮在 1440px 屏上偏小，
+     且 26px 的 sm 按钮已经低于可点击下限（推荐 ≥28px）。 */
+  --size-btn-h-md:     38px;
+  --size-btn-h-sm:     30px;
+  --size-btn-pad-x-md: var(--space-4);
+  --size-btn-pad-x-sm: var(--space-3);
+  --size-chip-h:       24px;
+  --size-chip-pad-x:   var(--space-2);
+  --size-badge:        20px;   /* 未读数字角标直径 */
+  --size-confbar-h:    6px;    /* v2：2 → 6px。2px 在浅底上几乎看不见 */
+  --size-confbar-w:    100%;   /* 改为自适应，不再固定 64px */
+  --size-icon-sm:      15px;
+  --size-icon-md:      17px;
+
+
+  /* ========================================================================
+     §5 深度令牌
+     ------------------------------------------------------------------------
+     ★ v2 解除「全站禁止 shadow」的禁令 ★
+
+     v1 规定只有抽屉可以有投影，其余一律靠 1px 描边分层。
+     这条规则的初衷（避免廉价的浮夸阴影）是对的，
+     但执行成「零阴影」的结果是所有元素压在同一个平面上 ——
+     卡片、面板、画布之间只有 1px 灰线区分，整屏读作一张表格。
+
+     v2 的做法是给阴影定纪律而不是禁止它：
+       - 只允许极浅（alpha ≤ 0.07）
+       - 只允许小偏移（y ≤ 2px 的接触阴影 + 一层柔和扩散）
+       - 不允许彩色阴影、不允许发光、不允许 y > 12px 的夸张浮起
+     ======================================================================== */
+  --shadow-none: none;
+
+  /* 卡片静态：接触阴影，让它「贴」在画布上而不是嵌进去 */
+  --shadow-sm: 0 1px 2px rgb(20 23 31 / 0.05);
+  /* 卡片 hover / 指标卡：接触 + 一层柔和扩散 */
+  --shadow-md: 0 1px 3px rgb(20 23 31 / 0.06), 0 6px 14px rgb(20 23 31 / 0.05);
+  /* 弹出层（下拉、气泡） */
+  --shadow-lg: 0 2px 5px rgb(20 23 31 / 0.07), 0 12px 28px rgb(20 23 31 / 0.07);
+
+  /* 抽屉/浮层：需要明确脱离文档平面 */
+  --shadow-overlay: -1px 0 0 var(--color-border-subtle),
+                    -10px 0 32px -12px rgb(20 23 31 / 0.14);
+
+  /* 聚焦环：品牌色柔和外环，比 v1 的 2px 更明显但不刺 */
+  --ring-focus: 0 0 0 3px rgb(79 70 229 / 0.18);
+
+  /* ---- 密度档 -----------------------------------------------------------
+     宽松（默认）已在 §4 定义。紧凑档在文件末尾以 [data-density] 覆盖。
+     ------------------------------------------------------------------- */
+
+  --z-base:    0;
+  --z-sticky:  10;   /* 顶部输入区、右栏区块标题吸顶 */
+  --z-line:    20;   /* L1 连线画布层：在内容之上、浮层之下 */
+  --z-scrim:   40;
+  --z-overlay: 50;   /* 抽屉 / 详情层 */
+  --z-badge:   60;
+
+
+  /* ========================================================================
+     §6 动效令牌
+     ------------------------------------------------------------------------
+     全站唯一「必须做到位」的动效是 L1 连线。其余一律保守值。
+     ======================================================================== */
+
+  /* ---- 6.1 保守通用值 ------------------------------------------------- */
+  --motion-hover:      130ms;  /* hover 底色/描边变化 120-150 取中 */
+  --motion-press:      80ms;
+  --motion-collapse:   200ms;  /* L2 条目折叠/展开 */
+  --motion-drawer:     240ms;  /* 抽屉推入 */
+  --ease-standard:     cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out:          cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out:       cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ---- 6.2 ★ L1 连线（核心动效）★ -----------------------------------
+     行为契约：一次性、不重播、不阻塞输入、播完不留痕。
+     连粘 3 条时允许 3 条并行，或后者取消前者，绝不排队串行。
+     -------------------------------------------------------------------- */
+  --l1-draw-duration:   400ms;  /* 描线时长（判据值） */
+  --l1-draw-ease:       cubic-bezier(0.22, 0.61, 0.36, 1);
+      /* 前段快、末段缓停 —— 读作「一笔递送到位」而非机械匀速。
+         不用 ease-in-out：两端都慢会显得犹豫，与「顺手看到」的语义相反。 */
+  --l1-hold-duration:   60ms;   /* 抵达后短暂驻留，让眼睛锁定终点 */
+  --l1-fade-duration:   140ms;  /* 尾部淡出 */
+  --l1-fade-ease:       cubic-bezier(0.4, 0, 1, 1); /* 淡出用 ease-in，退得干脆 */
+  --l1-total:           600ms;  /* 400 + 60 + 140，生命周期总长 */
+
+  /* 线条样式 · ADD（主态） */
+  --l1-stroke-w:        1.25px;
+  --l1-stroke-color:    var(--c-green-500);
+  --l1-stroke-opacity:  0.55;   /* 静态定格图按此值出图 */
+  --l1-stroke-dash:     none;   /* ★实线。虚线会读作「未完成/预览」★ */
+  --l1-stroke-linecap:  round;
+
+  /* 线条样式 · ENRICH（更细更淡，或不触发） */
+  --l1-stroke-w-enrich:       1px;
+  --l1-stroke-color-enrich:   var(--c-green-300);
+  --l1-stroke-opacity-enrich: 0.40;
+
+  /* 曲线几何：三次贝塞尔，控制点水平外推，形成扁平 S 弯。
+     不要画直线（读作连接器/流程图），也不要大弧（读作装饰）。 */
+  --l1-curve-tension:   0.42;  /* 控制点 x 偏移 = 水平距 × 此值 */
+
+  /* 计数器微光：数字跳动 + 一次极轻高光。
+     ★只用 transform + opacity + color，不触发 layout★ */
+  --l1-counter-duration:  320ms;
+  --l1-counter-ease:      var(--ease-out);
+  --l1-counter-scale:     1.08;
+  --l1-counter-flash-fg:  var(--c-green-500);
+  --l1-counter-glow:      0 0 6px rgb(31 92 65 / 0.28);
+}
+
+
+/* ==========================================================================
+   §7 双学派排版应用块 —— 直接挂在两个栏容器上，杜绝尺度串用
+   ========================================================================== */
+
+/* 左栏：Tech Utility ------------------------------------------------------ */
+.klipp-col-utility {
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-summary-size);
+  line-height: var(--type-l-summary-lh);
+  letter-spacing: var(--type-l-summary-ls);
+  color: var(--color-fg-secondary);
+  background: var(--color-bg-canvas);
+  padding: var(--layout-pad-left);
+  -webkit-font-smoothing: antialiased;
+}
+.klipp-col-utility .u-title {
+  font-size: var(--type-l-title-size);
+  font-weight: var(--type-l-title-weight);
+  line-height: var(--type-l-title-lh);
+  letter-spacing: var(--type-l-title-ls);
+  color: var(--color-fg-primary);
+}
+.klipp-col-utility .u-meta {
+  font-size: var(--type-l-meta-size);
+  font-weight: var(--type-l-meta-weight);
+  line-height: var(--type-l-meta-lh);
+  letter-spacing: var(--type-l-meta-ls);
+  color: var(--color-fg-muted);
+}
+.klipp-col-utility .u-status {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  font-weight: var(--type-l-status-weight);
+  line-height: var(--type-l-status-lh);
+  letter-spacing: var(--type-l-status-ls);
+  text-transform: var(--type-l-status-transform);
+}
+.klipp-num {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-numeric-size);
+  font-weight: var(--type-l-numeric-weight);
+  letter-spacing: var(--type-l-numeric-ls);
+  font-feature-settings: var(--font-feature-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 右栏：Editorial Monocle ------------------------------------------------- */
+.klipp-col-editorial {
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-size);
+  font-weight: var(--type-r-body-weight);
+  line-height: var(--type-r-body-lh);
+  letter-spacing: var(--type-r-body-ls);
+  color: var(--color-fg-body);
+  background: var(--color-bg-panel);
+  padding: var(--layout-pad-right);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.klipp-col-editorial p,
+.klipp-col-editorial .e-body {
+  max-width: var(--measure-panel);       /* ★行宽必须受控★ */
+  margin-block-end: var(--type-r-body-mb);
+}
+.klipp-col-editorial.is-fullpage p,
+.klipp-col-editorial.is-fullpage .e-body { max-width: var(--measure-fullpage); }
+
+.klipp-col-editorial .e-h1 {
+  font-size: var(--type-r-h1-size);
+  font-weight: var(--type-r-h1-weight);
+  line-height: var(--type-r-h1-lh);
+  letter-spacing: var(--type-r-h1-ls);
+  color: var(--color-fg-primary);
+  margin-block: var(--type-r-h1-mt) var(--space-2);
+}
+/* 区块标题：上方 36px 留白 + 1px 细线，层级靠留白不靠色块 */
+.klipp-col-editorial .e-h2 {
+  font-size: var(--type-r-h2-size);
+  font-weight: var(--type-r-h2-weight);
+  line-height: var(--type-r-h2-lh);
+  letter-spacing: var(--type-r-h2-ls);
+  color: var(--color-fg-primary);
+  margin-block: var(--type-r-h2-mt) var(--type-r-h2-mb);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.klipp-col-editorial .e-h3 {
+  font-size: var(--type-r-h3-size);
+  font-weight: var(--type-r-h3-weight);
+  line-height: var(--type-r-h3-lh);
+  letter-spacing: var(--type-r-h3-ls);
+  color: var(--color-fg-primary);
+  margin-block: var(--type-r-h3-mt) var(--type-r-h3-mb);
+}
+.klipp-col-editorial .e-quote {
+  font-size: var(--type-r-quote-size);
+  line-height: var(--type-r-quote-lh);
+  color: var(--color-fg-secondary);
+  max-width: var(--measure-quote);
+  padding-inline-start: var(--type-r-quote-indent);
+  border-inline-start: var(--border-marker) solid var(--color-border-strong);
+  margin-block: var(--space-3);
+}
+.klipp-col-editorial .e-meta {
+  font-size: var(--type-r-meta-size);
+  line-height: var(--type-r-meta-lh);
+  color: var(--color-fg-muted);
+}
+.klipp-label {  /* 小型大写 eyebrow，左右栏通用 */
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  font-weight: var(--type-r-label-weight);
+  letter-spacing: var(--type-r-label-ls);
+  text-transform: var(--type-r-label-transform);
+  color: var(--color-fg-muted);
+}
+
+
+/* ==========================================================================
+   §8 组件令牌
+   ========================================================================== */
+
+/* ---- 8.1 语义状态 chip · 五种 ------------------------------------------
+   三件套（底 / 描边 / 字）已在 §2 定义。ENRICH 视觉重量 ≈ ADD 的 60%：
+   实现方式是「去掉实心底」而非「调低透明度」—— 透明度会让文字对比度不合规。
+   ------------------------------------------------------------------------ */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-chip-h);
+  padding-inline: var(--size-chip-pad-x);
+  border-radius: var(--radius-chip);
+  border: var(--border-hairline) solid transparent;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  font-weight: var(--type-l-status-weight);
+  letter-spacing: var(--type-l-status-ls);
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background-color var(--motion-hover) var(--ease-standard),
+              border-color var(--motion-hover) var(--ease-standard);
+}
+.chip--add {        /* 实心墨绿 + 白字 */
+  background: var(--color-state-add-solid);
+  color: var(--color-state-add-fg);
+  border-color: var(--color-state-add-solid);
+}
+.chip--enrich {     /* 透明底 + 墨绿描边 + 墨绿字 */
+  background: var(--color-state-enrich-bg);
+  color: var(--color-state-enrich-fg);
+  border-color: var(--color-state-enrich-border);
+}
+.chip--conflict {
+  /* ★ v2：浅底 + 深字 + 实色描边，不是实心白字 ★
+     琥珀在保持可辨饱和度时明度必然偏高，白字实测只有 2.51:1。
+     这是色彩物理约束，调不出来 —— 所以换构造而不是换色值。
+     描边用 marker 色撑起边界（对浅底 3.06:1），保证 chip 轮廓清晰。 */
+  background: var(--color-state-conflict-solid);
+  color: var(--color-state-conflict-fg);
+  border-color: var(--color-state-conflict-chip-border);
+}
+.chip--error {      /* 实心砖红 —— 仅系统故障 */
+  background: var(--color-state-error-solid);
+  color: var(--color-state-error-fg);
+  border-color: var(--color-state-error-solid);
+}
+.chip--silent {     /* L0：无底无描边，仅低对比等宽字。仅可出现在日志中 */
+  background: transparent;
+  color: var(--color-state-silent-fg);
+  border-color: transparent;
+  padding-inline: 0;
+}
+.chip--pending {    /* 处理中：中性描边，无色相 */
+  background: transparent;
+  color: var(--color-state-pending-fg);
+  border-color: var(--color-state-pending-border);
+}
+
+/* ---- 8.2 标签 chip · Topic / Form / Use ------------------------------
+   三类必须可区分，但★不引入第五色相★。
+   解法：全部用暖灰中性，靠「容器形态」三级递减来区分。
+   ------------------------------------------------------------------------ */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-chip-h);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-meta-size);
+  line-height: 1;
+  white-space: nowrap;
+}
+.tag--topic {  /* 最强：实心暖灰底、无描边 */
+  padding-inline: var(--size-chip-pad-x);
+  background: var(--color-bg-subtle);
+  color: var(--color-fg-secondary);
+  border: var(--border-hairline) solid transparent;
+}
+.tag--form {   /* 中：透明底 + 1px 描边 */
+  padding-inline: var(--size-chip-pad-x);
+  background: transparent;
+  color: var(--color-fg-muted);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+}
+.tag--use {    /* 最弱：无容器，等宽小型大写 + 前置 1px 竖线 */
+  padding-inline: 0 0;
+  padding-inline-start: var(--space-2);
+  background: transparent;
+  color: var(--color-fg-muted);
+  border: 0;
+  border-inline-start: var(--border-hairline) solid var(--color-border-strong);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  letter-spacing: var(--type-r-label-ls);
+  text-transform: uppercase;
+}
+.tag__origin { /* AI / 已修改 来源徽标（S2 用） */
+  margin-inline-start: var(--space-1);
+  font-family: var(--font-family-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: var(--color-fg-silent);
+  text-transform: uppercase;
+}
+
+/* ---- 8.3 卡片容器 · 含 5 种处理状态 ----------------------------------
+   ★ v2：从「靠 1px 分割线连成的表格行」改为「彼此分离的独立卡片」★
+   v1 用 border-block-end 把卡片连成一列，读起来是表格；
+   v2 给每张卡完整描边 + 圆角 + 接触阴影 + 12px 间距，读起来是条目。
+
+   状态差异走三条通道：左侧 3px 标记条 / 底色 / 描边色。
+   标记条从 2px 加到 3px —— 判定类型是这个产品最重要的信息。
+   ------------------------------------------------------------------------ */
+.card {
+  position: relative;
+  padding: var(--d-card-pad);
+  margin-block-end: var(--d-card-gap);
+  background: var(--color-bg-panel);
+  border-radius: var(--radius-card);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  box-shadow: var(--shadow-sm);
+  transition:
+    box-shadow var(--motion-hover) var(--ease-standard),
+    border-color var(--motion-hover) var(--ease-standard);
+}
+.card::before {  /* 左侧状态标记条，默认不可见 */
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--border-marker);
+  border-start-start-radius: var(--radius-card);
+  border-end-start-radius: var(--radius-card);
+  background: transparent;
+}
+.card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-strong);
+}
+.card__actions { opacity: 0; transition: opacity var(--motion-hover) var(--ease-standard); }
+.card:hover .card__actions { opacity: 1; }
+
+.card--done     { }                                        /* ① 全部完成：无额外标记 */
+.card--parsing  { min-height: var(--size-card-h-busy); }    /* ② 解析中 */
+.card--ai       { min-height: var(--size-card-h-busy); }    /* ③ AI 处理中 */
+.card--parsing::before,
+.card--ai::before { background: var(--color-state-pending-border); }
+.card--unclassified {                                       /* ④ 待分类确认 */
+  /* 待确认保留浅底 —— 它是唯一「必须由人做知识判断」的卡片状态，
+     按「可见度与是否需要人的判断成正比」，它该是列表里最抢眼的一张。 */
+  background: var(--color-state-conflict-bleed);
+  border-color: var(--color-state-conflict-border);
+}
+/* ★ 用 marker 而非 solid ★
+   v2 把 conflict-solid 改成了浅底（#FEF4E2，为了让徽章白字达标），
+   拿它当色条会几乎看不见。色条要用 marker（#C07F10，对画布 3.21:1）。 */
+.card--unclassified::before { background: var(--color-state-conflict-marker); }
+.card--failed {                                             /* ⑤ 解析失败 */
+  /* ★ v2：从「整片铺浅红底」改为「白底 + 左侧红色条 + 红描边」★
+     v1 用 error-bleed 铺满整张卡。v2 提亮红色阶之后，两张失败卡
+     连在一起就成了一大块粉红，把注意力从主内容上抢走了。
+
+     而按「可见度与是否需要人的判断成正比」这条原则，
+     解析失败的优先级低于待裁定分歧：
+       - 待裁定 = 需要你做一个知识判断（不可替代）
+       - 解析失败 = 重试或手工粘贴（机械操作）
+     所以失败卡不该比待裁定卡更抢眼。改为只用左侧色条 + 描边标示。 */
+  background: var(--color-bg-panel);
+  border-color: var(--color-state-error-border);
+}
+.card--failed::before { background: var(--color-state-error-marker); }
+
+/* 失败态字段对照：成功字段正常，失败字段减弱但仍可读
+   ★用 muted(5.08:1 AA) 而非 disabled(2.16:1)★ —— PRD 7.2 要求「失败时仍保留已获得信息
+   并可重试」，若失败说明本身读不清，这条验收标准在界面上就不成立。
+   成败区分靠标记文字与列结构表达，不靠压低对比度。 */
+.field--kept { color: var(--color-fg-secondary); }
+.field--lost { color: var(--color-fg-muted); text-decoration: none; }
+
+/* ---- 8.4 按钮 · 四级 -------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: var(--size-btn-h-md);
+  padding-inline: var(--size-btn-pad-x-md);
+  border-radius: var(--radius-btn);
+  border: var(--border-hairline) solid transparent;
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-summary-size);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);     /* v2：极浅接触阴影。仍禁止渐变 */
+  background-image: none;
+  transition: background-color var(--motion-hover) var(--ease-standard),
+              border-color var(--motion-hover) var(--ease-standard);
+}
+.btn--sm { height: var(--size-btn-h-sm); padding-inline: var(--size-btn-pad-x-sm); font-size: var(--type-l-meta-size); }
+
+.btn--primary {
+  /* ★ v2：从 ADD 绿改为品牌靛蓝 ★
+     v1 让主按钮用 --color-state-add-solid，于是「这是主操作」和
+     「这条知识是新增」共享一个颜色 —— 用户看到绿色时无法判断
+     它是个按钮还是个状态标记。品牌色的职责就是把主操作从状态色里分出来。 */
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  border-color: var(--color-brand-solid);
+}
+.btn--primary:hover { background: var(--color-brand-solid-hover); border-color: var(--color-brand-solid-hover); }
+
+.btn--secondary { /* 次：暖灰描边 —— 用 interactive 边框保证 3:1 */
+  background: var(--color-bg-panel);
+  color: var(--color-fg-primary);
+  border-color: var(--color-border-interactive);
+}
+.btn--secondary:hover { background: var(--color-bg-subtle); }
+
+.btn--quiet {     /* 弱：纯文字，无容器（「暂不决定」一类弱化出口） */
+  background: transparent;
+  color: var(--color-fg-muted);
+  border-color: transparent;
+  padding-inline: var(--space-2);
+}
+.btn--quiet:hover { color: var(--color-fg-primary); background: var(--color-bg-subtle); }
+
+.btn--danger {    /* 危险：默认描边砖红，仅破坏性确认时才用实心 */
+  background: transparent;
+  color: var(--color-state-error-text);
+  border-color: var(--color-state-error-border);
+}
+.btn--danger:hover { background: var(--color-state-error-bleed); }
+.btn--danger.is-confirm { background: var(--color-state-error-solid); color: var(--color-fg-onsolid); border-color: var(--color-state-error-solid); }
+
+.btn:disabled { background: var(--color-bg-subtle); color: var(--color-fg-disabled); border-color: var(--color-border-strong); cursor: not-allowed; }
+.btn:focus-visible,
+.input:focus-visible { outline: none; border-color: var(--color-border-focus); box-shadow: var(--ring-focus); }
+
+/* ---- 8.5 输入区 ------------------------------------------------------- */
+.input {
+  height: var(--size-inputbar-h);
+  width: 100%;
+  padding-inline: var(--size-inputbar-pad-x);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-interactive);
+  border-radius: var(--radius-input);
+  box-shadow: var(--shadow-sm);     /* v2：极浅接触阴影 */
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-title-size);
+  color: var(--color-fg-primary);
+  transition: border-color var(--motion-hover) var(--ease-standard),
+              box-shadow var(--motion-hover) var(--ease-standard);
+}
+.input::placeholder { color: var(--color-fg-muted); }
+
+/* ---- 8.6 置信度显示 · 文字百分比 + 极细进度条 -------------------------
+   ★禁用星级、禁用表情、禁用彩色渐变★
+   ------------------------------------------------------------------------ */
+.conf { display: inline-flex; align-items: center; gap: var(--space-2); }
+.conf__pct {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-meta-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-secondary);
+}
+.conf__track {
+  width: var(--size-confbar-w);
+  height: var(--size-confbar-h);
+  background: var(--color-state-pending-track);
+  border-radius: 999px;          /* v2：条高从 2px 加到 6px，圆角有意义了 */
+  overflow: hidden;
+}
+.conf__fill { height: 100%; border-radius: 999px; background: var(--color-fg-muted); }
+.conf--high  .conf__fill { background: var(--color-state-add-solid); }       /* ≥0.75 */
+/* ★ 用 marker 而非 solid ★
+   conflict-solid 在 v2 指向浅底（为让徽章白字达标），拿它填进度条等于看不见。 */
+.conf--low   .conf__fill { background: var(--color-state-conflict-marker); } /* <0.55 需确认 */
+
+/* ---- 8.7 知识块引用角标 `[3 来源]` ------------------------------------ */
+.cite {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: var(--space-1);
+  padding-inline: var(--space-1);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-muted);
+  background: transparent;
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-chip);
+  cursor: pointer;
+  vertical-align: 0.08em;
+  transition: border-color var(--motion-hover) var(--ease-standard),
+              color var(--motion-hover) var(--ease-standard);
+}
+.cite:hover { color: var(--color-fg-primary); border-color: var(--color-border-interactive); }
+.cite--para { border: 0; color: var(--color-state-enrich-fg); } /* 原文依据角标 ¶4 */
+
+/* ---- 8.8 未读数字角标（唯一全圆元素） --------------------------------- */
+.badge-unread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-badge);
+  height: var(--size-badge);
+  padding-inline: 5px;
+  border-radius: var(--radius-badge);
+  background: var(--color-badge-unread-bg);
+  color: var(--color-badge-unread-fg);
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  z-index: var(--z-badge);
+}
+
+/* ---- 8.9 知识块变更标记（版本 diff / ENRICH 目标块） ------------------- */
+.block--added   { background: var(--color-state-add-bleed);      border-inline-start: var(--border-marker) solid var(--color-state-add-solid); padding-inline-start: var(--space-3); }
+.block--revised { background: var(--color-state-conflict-bleed);  border-inline-start: var(--border-marker) solid var(--color-state-conflict-border); padding-inline-start: var(--space-3); }
+.block--enriched{ border-inline-start: var(--border-marker) solid var(--color-state-enrich-marker); padding-inline-start: var(--space-3); }
+.diff-del { text-decoration: line-through; color: var(--color-fg-muted); }
+.diff-ins { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; color: var(--color-fg-primary); }
+
+/* ---- 8.10 骨架加载态 -------------------------------------------------- */
+.skeleton {
+  background: var(--color-skeleton-base);
+  border-radius: var(--radius-chip);
+  position: relative;
+  overflow: hidden;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--color-skeleton-sheen), transparent);
+  opacity: 0.5;
+  transform: translateX(-100%);
+  animation: klipp-sheen 1400ms var(--ease-in-out) infinite;
+}
+/* 说明：此处的 linear-gradient 是骨架扫光，非「渐变背景」，不违反禁用清单。
+   它是唯一允许出现 gradient 的位置。 */
+@keyframes klipp-sheen { to { transform: translateX(100%); } }
+
+.skeleton--title   { height: 14px; width: 62%; }
+.skeleton--summary { height: 11px; width: 88%; }
+
+/* ---- 8.11 栏间分割线（1px，不用间隙+双容器） -------------------------- */
+.klipp-shell {
+  display: grid;
+  grid-template-columns: var(--layout-col-left) var(--layout-divider-w) minmax(var(--layout-col-right-min), var(--layout-col-right));
+  background: var(--color-bg-canvas);
+}
+.klipp-divider { background: var(--color-divider-column); }
+
+
+/* ==========================================================================
+   §9 L1 连线动效实现骨架
+   ========================================================================== */
+
+/* SVG 覆盖层：pointer-events:none 保证★不阻塞输入★ */
+.l1-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-line);
+  pointer-events: none;
+  overflow: visible;
+}
+.l1-path {
+  fill: none;
+  stroke: var(--l1-stroke-color);
+  stroke-width: var(--l1-stroke-w);
+  stroke-linecap: var(--l1-stroke-linecap);
+  /* --l1-len 由 JS 在插入时注入：el.style.setProperty('--l1-len', path.getTotalLength())
+     fallback 600 是 1440 视口下的典型弧长，缺失时仍能正常描线而非直接全显 */
+  stroke-dasharray:  var(--l1-len, 600);
+  stroke-dashoffset: var(--l1-len, 600);
+  opacity: var(--l1-stroke-opacity);
+  animation:
+    klipp-l1-draw var(--l1-draw-duration) var(--l1-draw-ease) forwards,
+    klipp-l1-fade var(--l1-fade-duration) var(--l1-fade-ease)
+      calc(var(--l1-draw-duration) + var(--l1-hold-duration)) forwards;
+}
+.l1-path--enrich {
+  stroke: var(--l1-stroke-color-enrich);
+  stroke-width: var(--l1-stroke-w-enrich);
+  opacity: var(--l1-stroke-opacity-enrich);
+}
+/* 静态定格（用于 S1 出图）：停在描完的瞬间，不淡出 */
+.l1-path--freeze { animation: none; stroke-dashoffset: 0; }
+
+@keyframes klipp-l1-draw { to { stroke-dashoffset: 0; } }
+@keyframes klipp-l1-fade { to { opacity: 0; } }
+
+/* 计数器微光：只动 transform / color / text-shadow，★不触发 layout★ */
+.kb-counter.is-bumped {
+  animation: klipp-counter-bump var(--l1-counter-duration) var(--l1-counter-ease) forwards;
+  will-change: transform;
+}
+@keyframes klipp-counter-bump {
+  0%   { transform: scale(1);                        color: var(--color-fg-primary);      text-shadow: none; }
+  38%  { transform: scale(var(--l1-counter-scale));  color: var(--l1-counter-flash-fg);   text-shadow: var(--l1-counter-glow); }
+  100% { transform: scale(1);                        color: var(--color-fg-primary);      text-shadow: none; }
+}
+
+/* 无障碍：尊重减弱动效偏好。L1 退化为「计数器直接变值」，语义不丢失。 */
+@media (prefers-reduced-motion: reduce) {
+  .l1-path { animation: none; stroke-dashoffset: 0; opacity: 0; }
+  .kb-counter.is-bumped { animation: none; }
+  .skeleton::after { animation: none; }
+  * { transition-duration: 1ms !important; }
+}
+
+
+/* ==========================================================================
+   §10 响应式 —— 仅桌面两档 + ≤1024 折叠声明
+   ========================================================================== */
+@media (max-width: 1439px) {           /* 1280 档：压缩右栏内边距，保住行宽 */
+  :root {
+    --layout-pad-right: var(--space-6);
+    --measure-panel: 480px;            /* ≈30 字/行，仍在 30-38 区间下界 */
+  }
+}
+@media (max-width: 1024px) {           /* 右栏低于 420px 硬下限 → 改抽屉 */
+  .klipp-shell { grid-template-columns: 1fr; }
+  .klipp-divider { display: none; }
+  .klipp-col-editorial {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: min(92vw, 560px);
+    z-index: var(--z-overlay);
+    box-shadow: var(--shadow-overlay);  /* 抽屉是 shadow 的唯一合法使用场景 */
+  }
+  :root { --size-inputbar-width: 100%; }
+}
+
+
+/* ==========================================================================
+   §10 密度档（v2 新增）
+   --------------------------------------------------------------------------
+   ★ 为什么把密度做成用户可切而不是定一个值 ★
+   「一屏能看到多少条」和「每张卡片不憋屈」是真实冲突：
+   读长摘要时需要呼吸，收件箱堆到 20 条要快速翻时需要密度。
+   任何固定值都会在其中一个场景上是错的。
+
+   只有下面这几个令牌随密度变，结构 CSS 完全不感知 ——
+   所以两个密度档不会各自长出自己的 bug。
+   ========================================================================== */
+
+[data-density='compact'] {
+  --d-card-pad: 11px 14px 11px 17px;
+  --d-card-gap: var(--space-2);
+  --d-title:    var(--type-l-summary-size);
+  --d-sum:      13px;
+  --d-sum-lh:   1.5;
+  --d-foot-gap: var(--space-2);
+}

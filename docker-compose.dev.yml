@@ -1,0 +1,38 @@
+# ============================================================================
+# 本地开发用 —— 只起数据库，应用用 npm run dev 跑（热重载秒级）
+# ----------------------------------------------------------------------------
+#   docker compose -f docker-compose.dev.yml up -d
+#   npm run db:migrate && npm run db:seed
+#   npm run dev
+#
+# 与 docker-compose.yml（完整栈）的区别：
+#   这里把 5432 映射到宿主机，因为应用跑在容器外需要连它。
+#   生产 compose 里 db 不映射端口，只在 compose 内网可达。
+# ============================================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: klipp-db-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: klipp
+      POSTGRES_PASSWORD: klipp
+      POSTGRES_DB: klipp
+      # 让容器内 initdb 使用 UTF-8，避免中文正文入库时的编码问题
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
+    ports:
+      # 仅绑定回环地址，不暴露到局域网
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - klipp-db-dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U klipp -d klipp']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  klipp-db-dev-data:
+    name: klipp-db-dev-data

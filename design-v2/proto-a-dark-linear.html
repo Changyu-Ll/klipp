@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型 A · 深色 Linear 系</title>
+<style>
+/* =============================================================================
+   原型 A：深色 Linear / Vercel 系
+   -----------------------------------------------------------------------------
+   特征：
+   - 深色为底，单一高饱和强调色（indigo），其余靠中性深灰分层
+   - 字号整体上移一档，字阶对比明确
+   - 卡片圆角 12px + 极细边框 + 悬浮时轻微发光
+   - 状态色克制：只在必要处出现，避免深色底上多色打架
+   ============================================================================= */
+
+:root {
+  /* 深色底的分层：靠明度递进而非阴影 */
+  --bg-base: #08090B;
+  --bg-panel: #0E1013;
+  --bg-raised: #14171C;
+  --bg-hover: #1A1E24;
+
+  --border-subtle: #1E232B;
+  --border-strong: #2A3038;
+
+  --fg-primary: #F2F4F7;
+  --fg-secondary: #B4BCC8;
+  --fg-muted: #7C8694;
+  --fg-silent: #545C68;
+
+  /* 单一强调色贯穿全站 —— Linear 的做法 */
+  --accent: #6E62F5;
+  --accent-hover: #8177FF;
+  --accent-bleed: rgba(110, 98, 245, 0.13);
+  --accent-border: rgba(110, 98, 245, 0.35);
+
+  /* 状态色在深色底上要降饱和、提亮度，否则刺眼 */
+  --add: #3FCF8E;
+  --add-bleed: rgba(63, 207, 142, 0.11);
+  --enrich: #4C9FFF;
+  --enrich-bleed: rgba(76, 159, 255, 0.11);
+  --conflict: #F5A524;
+  --conflict-bleed: rgba(245, 165, 36, 0.12);
+  --conflict-border: rgba(245, 165, 36, 0.32);
+  --error: #F5605F;
+  --error-bleed: rgba(245, 96, 95, 0.1);
+
+  --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg-base);
+  color: var(--fg-secondary);
+  font-family: var(--sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+ul { margin: 0; padding: 0; list-style: none; }
+button { font-family: inherit; cursor: pointer; }
+
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ---- 侧栏：比原来宽，带文字标签 ---------------------------------------
+   原设计是 52px 纯图标栏，图标含义要靠猜。
+   加文字后宽度到 216px，换来的是导航自解释。 */
+.side {
+  flex: 0 0 216px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 18px 12px;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-subtle);
+}
+.side__brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 8px 18px;
+}
+.side__logo {
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700; font-size: 15px;
+}
+.side__name { font-size: 15px; font-weight: 600; color: var(--fg-primary); }
+.side__sec {
+  margin: 16px 0 6px; padding: 0 8px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--fg-silent);
+}
+.nav {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  font-size: 14px; color: var(--fg-secondary);
+}
+.nav:hover { background: var(--bg-hover); color: var(--fg-primary); }
+.nav.on { background: var(--accent-bleed); color: var(--fg-primary); font-weight: 500; }
+.nav.on svg { color: var(--accent); }
+.nav svg { flex: 0 0 auto; color: var(--fg-muted); }
+.nav__n {
+  margin-left: auto;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--fg-silent); font-variant-numeric: tabular-nums;
+}
+.nav__badge {
+  margin-left: auto;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  background: var(--conflict); color: #14171C;
+  font-size: 11px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.side__spacer { flex: 1; }
+
+/* ---- 主区 ------------------------------------------------------------- */
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.top {
+  flex: 0 0 auto;
+  padding: 26px 32px 0;
+}
+.top__eyebrow {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-bleed);
+  border: 1px solid var(--accent-border);
+  font-size: 12px; font-weight: 500; color: var(--accent-hover);
+}
+.top__h1 {
+  margin: 14px 0 0;
+  font-size: 27px; font-weight: 650; line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--fg-primary);
+}
+.top__sub {
+  margin: 9px 0 0; max-width: 620px;
+  font-size: 15px; line-height: 1.65;
+  color: var(--fg-muted);
+}
+
+/* 输入条：主操作，给足视觉重量 */
+.inbar {
+  display: flex; align-items: center; gap: 10px;
+  margin: 22px 0 0;
+  padding: 6px 6px 6px 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  transition: border-color .16s, box-shadow .16s;
+}
+.inbar:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 4px var(--accent-bleed);
+}
+.inbar svg { flex: 0 0 auto; color: var(--fg-silent); }
+.inbar input {
+  flex: 1; min-width: 0;
+  border: 0; background: none; outline: none;
+  font-family: var(--sans); font-size: 15px;
+  color: var(--fg-primary);
+  padding: 10px 0;
+}
+.inbar input::placeholder { color: var(--fg-silent); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  font-size: 14px; font-weight: 500;
+  transition: background-color .16s, border-color .16s;
+}
+.btn--primary { background: var(--accent); color: #fff; }
+.btn--primary:hover { background: var(--accent-hover); }
+.btn--ghost { background: transparent; border-color: var(--border-strong); color: var(--fg-secondary); }
+.btn--ghost:hover { background: var(--bg-hover); color: var(--fg-primary); }
+.btn--sm { padding: 6px 12px; font-size: 13px; }
+
+/* 统计条 */
+.stats { display: flex; gap: 26px; margin: 20px 0 0; }
+.stat__n {
+  display: block;
+  font-size: 22px; font-weight: 650; line-height: 1.2;
+  color: var(--fg-primary);
+  font-variant-numeric: tabular-nums;
+}
+.stat__n.is-warn { color: var(--conflict); }
+.stat__k { font-size: 12.5px; color: var(--fg-silent); }
+
+/* ---- 两栏内容 --------------------------------------------------------- */
+.cols {
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: 1fr 400px; gap: 26px;
+  padding: 26px 32px 0;
+  overflow: hidden;
+}
+.col { min-width: 0; display: flex; flex-direction: column; }
+.col__head {
+  display: flex; align-items: center; gap: 9px;
+  padding-bottom: 12px;
+}
+.col__t { font-size: 14px; font-weight: 600; color: var(--fg-primary); }
+.col__n {
+  padding: 1px 7px; border-radius: 999px;
+  background: var(--bg-raised);
+  font-family: var(--mono); font-size: 11px; color: var(--fg-muted);
+}
+.col__spacer { flex: 1; }
+.col__body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 26px; }
+.col__body::-webkit-scrollbar { width: 8px; }
+.col__body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+/* ---- 卡片 ------------------------------------------------------------- */
+.card {
+  padding: 15px 16px;
+  margin-bottom: 9px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  transition: background-color .16s, border-color .16s;
+}
+.card:hover { background: var(--bg-raised); border-color: var(--border-strong); }
+.card--pending { border-color: var(--conflict-border); background: var(--conflict-bleed); }
+.card--failed { border-left: 2px solid var(--error); }
+
+.card__top { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.card__fav {
+  flex: 0 0 auto;
+  width: 20px; height: 20px; border-radius: 5px;
+  display: grid; place-items: center;
+  background: var(--bg-hover);
+  font-family: var(--mono); font-size: 10px; color: var(--fg-muted);
+  text-transform: uppercase;
+}
+.card__site { font-family: var(--mono); font-size: 11.5px; color: var(--fg-silent); }
+.card__spacer { flex: 1; }
+.card__time { font-family: var(--mono); font-size: 11px; color: var(--fg-silent); }
+
+.card__title {
+  margin: 0 0 6px;
+  font-size: 15px; font-weight: 550; line-height: 1.45;
+  color: var(--fg-primary);
+}
+.card__sum {
+  margin: 0;
+  font-size: 13.5px; line-height: 1.62;
+  color: var(--fg-muted);
+}
+.card__foot { display: flex; align-items: center; gap: 8px; margin-top: 11px; flex-wrap: wrap; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2.5px 9px;
+  border-radius: 999px;
+  font-size: 11.5px; font-weight: 550;
+  letter-spacing: 0.01em;
+}
+.chip--add { background: var(--add-bleed); color: var(--add); }
+.chip--enrich { background: var(--enrich-bleed); color: var(--enrich); }
+.chip--conflict { background: var(--conflict-bleed); color: var(--conflict); }
+.chip--silent { background: var(--bg-hover); color: var(--fg-silent); }
+.chip--error { background: var(--error-bleed); color: var(--error); }
+.chip__dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+.card__kb {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.5px; color: var(--fg-muted);
+}
+.card__kb svg { color: var(--fg-silent); }
+
+/* 置信度条 */
+.conf { display: flex; align-items: center; gap: 8px; margin-top: 11px; }
+.conf__track { flex: 1; height: 4px; border-radius: 2px; background: var(--bg-hover); overflow: hidden; }
+.conf__fill { height: 100%; border-radius: 2px; background: var(--conflict); }
+.conf__pct {
+  font-family: var(--mono); font-size: 11.5px; color: var(--conflict);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 动态流 ----------------------------------------------------------- */
+.fd {
+  display: flex; gap: 11px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.fd__ico {
+  flex: 0 0 auto;
+  width: 26px; height: 26px; border-radius: 8px;
+  display: grid; place-items: center;
+}
+.fd__ico--add { background: var(--add-bleed); color: var(--add); }
+.fd__ico--enrich { background: var(--enrich-bleed); color: var(--enrich); }
+.fd__ico--conflict { background: var(--conflict-bleed); color: var(--conflict); }
+.fd__body { flex: 1; min-width: 0; }
+.fd__text {
+  margin: 0 0 5px;
+  font-size: 13.5px; line-height: 1.55; color: var(--fg-primary);
+}
+.fd__meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.fd__kb { font-size: 12px; color: var(--fg-muted); }
+.fd__cite {
+  font-family: var(--mono); font-size: 11px; color: var(--fg-silent);
+  padding: 1px 6px; border-radius: 4px; background: var(--bg-raised);
+}
+.fd__time { flex: 0 0 auto; font-family: var(--mono); font-size: 11px; color: var(--fg-silent); }
+.fd__cta { margin-top: 9px; }
+
+/* 静默日志：最弱层级 */
+.sl { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+.sl__t {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--fg-silent); margin-bottom: 9px;
+}
+.sl__row { display: flex; gap: 9px; padding: 5px 0; align-items: baseline; }
+.sl__type {
+  flex: 0 0 72px;
+  font-family: var(--mono); font-size: 10.5px; color: var(--fg-silent);
+}
+.sl__txt { flex: 1; font-size: 12.5px; line-height: 1.55; color: var(--fg-muted); }
+.sl__time { font-family: var(--mono); font-size: 10.5px; color: var(--fg-silent); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ============ 侧栏 ============ -->
+  <aside class="side">
+    <div class="side__brand">
+      <div class="side__logo">K</div>
+      <span class="side__name">Klipp</span>
+    </div>
+
+    <a class="nav on" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h11"/></svg>
+      工作台
+    </a>
+    <a class="nav" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg>
+      知识库 <span class="nav__n">4</span>
+    </a>
+    <a class="nav" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v16M5 8l7-4 7 4M4 12h4M16 12h4"/></svg>
+      待裁定 <span class="nav__badge">2</span>
+    </a>
+    <a class="nav" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+      版本历史
+    </a>
+    <a class="nav" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      搜索
+    </a>
+
+    <div class="side__sec">知识库</div>
+    <a class="nav" href="#">
+      <span style="width:7px;height:7px;border-radius:2px;background:var(--add);flex:0 0 auto"></span>
+      AI 产品设计 <span class="nav__badge">1</span>
+    </a>
+    <a class="nav" href="#">
+      <span style="width:7px;height:7px;border-radius:2px;background:var(--enrich);flex:0 0 auto"></span>
+      模型评测方法论 <span class="nav__badge">1</span>
+    </a>
+    <a class="nav" href="#">
+      <span style="width:7px;height:7px;border-radius:2px;background:var(--conflict);flex:0 0 auto"></span>
+      LLM 推理与服务化 <span class="nav__n">1</span>
+    </a>
+    <a class="nav" href="#">
+      <span style="width:7px;height:7px;border-radius:2px;background:#A78BFA;flex:0 0 auto"></span>
+      2027 秋招 <span class="nav__n">1</span>
+    </a>
+
+    <div class="side__spacer"></div>
+    <a class="nav" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
+      回收站
+    </a>
+  </aside>
+
+  <!-- ============ 主区 ============ -->
+  <div class="main">
+    <div class="top">
+      <span class="top__eyebrow">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+        本周新增 3 条知识
+      </span>
+      <h1 class="top__h1">让每个链接把知识库补得更完整</h1>
+      <p class="top__sub">粘贴链接，系统会判断它对哪个知识库是新增、补充、冲突还是重复 —— 而不是又多一条待读。</p>
+
+      <div class="inbar">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+        <input type="text" placeholder="粘贴一个链接，或直接输入 URL…" value="">
+        <button class="btn btn--primary">
+          分析并入库
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span class="stat__n">8</span><span class="stat__k">收件箱</span></div>
+        <div class="stat"><span class="stat__n is-warn">2</span><span class="stat__k">待裁定</span></div>
+        <div class="stat"><span class="stat__n">8</span><span class="stat__k">知识条目</span></div>
+        <div class="stat"><span class="stat__n">100%</span><span class="stat__k">引用覆盖</span></div>
+      </div>
+    </div>
+
+    <div class="cols">
+      <!-- ---- 收件箱 ---- -->
+      <div class="col">
+        <div class="col__head">
+          <span class="col__t">收件箱</span>
+          <span class="col__n">8</span>
+          <div class="col__spacer"></div>
+          <button class="btn btn--ghost btn--sm">全部</button>
+        </div>
+        <div class="col__body">
+
+          <article class="card card--pending">
+            <div class="card__top">
+              <span class="card__fav">ar</span>
+              <span class="card__site">arxiv.org</span>
+              <div class="card__spacer"></div>
+              <span class="card__time">14:20</span>
+            </div>
+            <h3 class="card__title">The Falcon Series of Open Language Models</h3>
+            <p class="card__sum">开源 7B/40B/180B 系列模型，以更低的预训练与推理成本接近同期最强闭源模型。</p>
+            <div class="conf">
+              <span class="chip chip--conflict">待你确认类别</span>
+              <div class="conf__track"><div class="conf__fill" style="width:62%"></div></div>
+              <span class="conf__pct">62%</span>
+            </div>
+            <div class="card__foot">
+              <button class="btn btn--primary btn--sm">确认类别</button>
+              <span style="font-size:12.5px;color:var(--fg-silent)">3 个候选，各带理由</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card__top">
+              <span class="card__fav">ki</span>
+              <span class="card__site">kipp.ly</span>
+              <div class="card__spacer"></div>
+              <span class="card__time">14:32</span>
+            </div>
+            <h3 class="card__title">Transformer Inference Arithmetic</h3>
+            <p class="card__sum">解码阶段受显存带宽而非算力约束，由此可反推批大小与吞吐上界。</p>
+            <div class="card__foot">
+              <span class="chip chip--add"><span class="chip__dot"></span>新增 1 条</span>
+              <span class="card__kb">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4z"/></svg>
+                LLM 推理与服务化
+              </span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card__top">
+              <span class="card__fav">ar</span>
+              <span class="card__site">arxiv.org</span>
+              <div class="card__spacer"></div>
+              <span class="card__time">14:28</span>
+            </div>
+            <h3 class="card__title">Lost in the Middle: How Language Models Use Long Contexts</h3>
+            <p class="card__sum">模型对上下文中部信息的利用率显著低于首尾，呈 U 形曲线。</p>
+            <div class="card__foot">
+              <span class="chip chip--conflict"><span class="chip__dot"></span>1 项待裁定</span>
+              <span class="card__kb">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4z"/></svg>
+                AI 产品设计与 Agent 落地
+              </span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card__top">
+              <span class="card__fav">ha</span>
+              <span class="card__site">hamel.dev</span>
+              <div class="card__spacer"></div>
+              <span class="card__time">昨天</span>
+            </div>
+            <h3 class="card__title">Your AI Product Needs Evals</h3>
+            <p class="card__sum">没有评测闭环，模型选择与提示词优化都无从判断方向。</p>
+            <div class="card__foot">
+              <span class="chip chip--enrich"><span class="chip__dot"></span>补充 1 处</span>
+              <span class="card__kb">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4z"/></svg>
+                AI 产品设计与 Agent 落地
+              </span>
+            </div>
+          </article>
+
+          <article class="card card--failed">
+            <div class="card__top">
+              <span class="card__fav">ws</span>
+              <span class="card__site">wsj.com</span>
+              <div class="card__spacer"></div>
+              <span class="card__time">3 天前</span>
+            </div>
+            <h3 class="card__title">WSJ · AI 板块（付费墙）</h3>
+            <div class="card__foot">
+              <span class="chip chip--error">需要登录</span>
+              <span style="font-size:12.5px;color:var(--fg-muted)">已保留 URL、站点、抓取时间</span>
+            </div>
+            <div class="card__foot">
+              <button class="btn btn--ghost btn--sm">手工粘贴正文</button>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <!-- ---- 知识库动态 ---- -->
+      <div class="col">
+        <div class="col__head">
+          <span class="col__t">知识库动态</span>
+          <div class="col__spacer"></div>
+          <button class="btn btn--ghost btn--sm">全部</button>
+        </div>
+        <div class="col__body">
+
+          <div class="fd">
+            <div class="fd__ico fd__ico--add">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </div>
+            <div class="fd__body">
+              <p class="fd__text">新增知识：腾讯 Hy4 的数据飞轮与反馈闭环</p>
+              <div class="fd__meta">
+                <span class="fd__kb">AI 产品设计与 Agent 落地</span>
+                <span class="fd__cite">xhslink.cn ¶4</span>
+              </div>
+            </div>
+            <span class="fd__time">14:32</span>
+          </div>
+
+          <div class="fd">
+            <div class="fd__ico fd__ico--conflict">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M5 8l7-4 7 4"/></svg>
+            </div>
+            <div class="fd__body">
+              <p class="fd__text">与既有结论冲突：LLM-as-a-Judge 能否替代人工标注作为主要评测手段？</p>
+              <div class="fd__meta">
+                <span class="fd__kb">模型评测方法论</span>
+                <span class="fd__cite">arxiv.org ¶2</span>
+              </div>
+              <div class="fd__cta"><button class="btn btn--primary btn--sm">进入裁定</button></div>
+            </div>
+            <span class="fd__time">14:28</span>
+          </div>
+
+          <div class="fd">
+            <div class="fd__ico fd__ico--conflict">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M5 8l7-4 7 4"/></svg>
+            </div>
+            <div class="fd__body">
+              <p class="fd__text">与既有结论冲突：在中小规模私有语料上，长上下文直接注入能否替代分块 RAG？</p>
+              <div class="fd__meta">
+                <span class="fd__kb">AI 产品设计与 Agent 落地</span>
+                <span class="fd__cite">platform.openai.com</span>
+              </div>
+              <div class="fd__cta"><button class="btn btn--primary btn--sm">进入裁定</button></div>
+            </div>
+            <span class="fd__time">昨天</span>
+          </div>
+
+          <div class="fd">
+            <div class="fd__ico fd__ico--enrich">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M5 10l7-7 7 7"/></svg>
+            </div>
+            <div class="fd__body">
+              <p class="fd__text">为「Eval 驱动迭代」补充前置条件：评测集需先覆盖真实失败模式</p>
+              <div class="fd__meta">
+                <span class="fd__kb">AI 产品设计与 Agent 落地</span>
+                <span class="fd__cite">hamel.dev</span>
+              </div>
+            </div>
+            <span class="fd__time">昨天</span>
+          </div>
+
+          <div class="sl">
+            <div class="sl__t">静默处理 · 未改动知识库</div>
+            <div class="sl__row">
+              <span class="sl__type">DUPLICATE</span>
+              <span class="sl__txt">「agent 与 workflow 的区别」已存在，仅追加来源引用</span>
+              <span class="sl__time">14:32</span>
+            </div>
+            <div class="sl__row">
+              <span class="sl__type">IGNORE</span>
+              <span class="sl__txt">页脚订阅区块与推荐阅读，无实质信息</span>
+              <span class="sl__time">14:32</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

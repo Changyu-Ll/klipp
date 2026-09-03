@@ -1,0 +1,91 @@
+# ============================================================================
+# Klipp 完整栈 —— 面试演示 / 私有化部署用
+# ----------------------------------------------------------------------------
+#   cp .env.example .env      # 填入 AI_API_KEY
+#   docker compose up -d      # 首次约 3-5 分钟（构建 + 抓取种子文章）
+#   打开 http://localhost:3000
+#
+# 与 docker-compose.dev.yml 的区别：
+#   dev 版只起数据库、应用用 npm run dev 跑（热重载）；
+#   这里起完整两服务，db 不对外映射端口，只在 compose 内网可达。
+# ============================================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: klipp-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-klipp}
+      # ★ 不给弱默认值 ★
+      # 原来这里写 ${POSTGRES_PASSWORD:-klipp}，密钥扫描直接拦下了 ——
+      # 它的理由是对的：部署到公网 VPS 时若没人记得改，数据库密码就是 "klipp"。
+      # 改成必填后，缺失时 compose 会明确报错，而不是静默用弱密码起来。
+      # .env.example 里给了生成命令。
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 里设置 POSTGRES_PASSWORD（可用 openssl rand -hex 16 生成）}
+      POSTGRES_DB: ${POSTGRES_DB:-klipp}
+      # 中文正文入库需要 UTF-8
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
+    volumes:
+      - klipp-db-data:/var/lib/postgresql/data
+    # ★ 刻意不映射端口 ★
+    # 数据库只需被 app 容器访问，走 compose 内网即可。
+    # 映射到宿主机等于把库暴露给整台机器上的所有进程，
+    # 演示环境常跑在公网 VPS 上，这个口子不能开。
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-klipp} -d ${POSTGRES_DB:-klipp}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: klipp-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-klipp}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-klipp}
+      # 迁移（DDL）专用直连串。本地 postgres 没有连接池，与上面相同即可；
+      # 换成 Neon 之类的托管库时，这里要填不带 -pooler 的直连地址。
+      DIRECT_URL: postgresql://${POSTGRES_USER:-klipp}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-klipp}
+      DB_HOST: db
+      DB_PORT: '5432'
+
+      # AI 配置。
+      # ★ 不填 AI_API_KEY 也能启动 ★ —— 应用只在真正调模型时才校验它，
+      # 所以面试官不配 key 也能打开站点、浏览种子数据、看冲突裁定与版本历史。
+      # 但「提交新链接」会失败，因为那一步必须调模型。
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.deepseek.com/v1}
+      AI_MODEL: ${AI_MODEL:-deepseek-chat}
+      AI_STRUCTURED_MODE: ${AI_STRUCTURED_MODE:-auto}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-60000}
+      AI_STUB: ${AI_STUB:-0}
+
+      # 抓取
+      FETCH_TIMEOUT_MS: ${FETCH_TIMEOUT_MS:-20000}
+      MIN_CONTENT_LENGTH: ${MIN_CONTENT_LENGTH:-200}
+      FETCH_MAX_REDIRECTS: ${FETCH_MAX_REDIRECTS:-5}
+
+      # 写操作限流。演示部署在公网时建议设上限，避免被刷爆 API 额度：
+      #   RATE_LIMIT_PER_IP_PER_DAY=10
+      #   RATE_LIMIT_GLOBAL_PER_DAY=200
+      RATE_LIMIT_PER_IP_PER_DAY: ${RATE_LIMIT_PER_IP_PER_DAY:-0}
+      RATE_LIMIT_GLOBAL_PER_DAY: ${RATE_LIMIT_GLOBAL_PER_DAY:-0}
+
+      # 留空 = 全站可访问（招聘方点开就能用）
+      # 填值 = 全站需要密码（私有化部署）
+      ACCESS_PASSWORD: ${ACCESS_PASSWORD:-}
+
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      NODE_ENV: production
+      PORT: '3000'
+    ports:
+      - '${APP_PORT:-3000}:3000'
+
+volumes:
+  klipp-db-data:

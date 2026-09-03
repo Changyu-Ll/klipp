@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型 C · 知识库全页（阅读屏）</title>
+<style>
+/* =============================================================================
+   原型 C · 知识库全页 —— 阅读屏验证
+   -----------------------------------------------------------------------------
+   ★ 这一屏才是「去掉衬线」这个决定的真正考场 ★
+   工作台上全是短标题短摘要，字体差异体现不出来。
+   知识库全页是整段整段的结论正文 + 引文，是这个产品的主角屏。
+
+   所以这里刻意用最长的真实内容测试：
+   - 300 字的类别概览
+   - 带英文引文的知识块
+   - 双向并列的分歧区
+
+   阅读屏与工具屏的排版必须分档：
+   - 工具屏 15px / 1.6，扫读为主
+   - 阅读屏 17px / 1.85，行宽限 68ch，连续阅读为主
+   同一套色彩令牌，不同的排版尺度 —— 这是替代「双学派字体」的方案：
+   用尺度区分场景，而不是用字族区分。
+   ============================================================================= */
+
+:root {
+  --bg-base: #FAFAFA;
+  --bg-panel: #FFFFFF;
+  --bg-subtle: #F4F4F5;
+  --bg-hover: #EDEDEF;
+
+  --border-subtle: #E7E7EA;
+  --border-strong: #D2D2D8;
+
+  --fg-primary: #17171C;
+  --fg-secondary: #3E3E46;
+  --fg-muted: #6E6E78;
+  --fg-silent: #9C9CA6;
+
+  --brand: #4F46E5;
+  --brand-hover: #4338CA;
+  --brand-bleed: #EEF0FE;
+  --brand-border: #C5C9F7;
+
+  --add: #0F7B4F;
+  --add-bg: #E7F8F0;
+  --add-border: #A8E4C8;
+  --add-solid: #16A46A;
+
+  --enrich: #1B5FC1;
+  --enrich-bg: #E8F1FE;
+  --enrich-border: #AFCFF8;
+  --enrich-solid: #2A7BE4;
+
+  --conflict: #8A5209;
+  --conflict-bg: #FEF4E2;
+  --conflict-border: #F3D397;
+  --conflict-solid: #DE9421;
+
+  --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --sh-sm: 0 1px 2px rgba(23, 23, 28, 0.05);
+  --sh-md: 0 1px 3px rgba(23, 23, 28, 0.06), 0 6px 14px rgba(23, 23, 28, 0.05);
+
+  --r-md: 10px;
+  --r-lg: 14px;
+
+  /* ★ 阅读尺度：比工具屏大一档，行宽有上界 ★ */
+  --read-size: 17px;
+  --read-lh: 1.85;
+  --read-measure: 68ch;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg-base); color: var(--fg-secondary);
+  font-family: var(--sans); font-size: 15px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+
+/* ---- 顶栏 ------------------------------------------------------------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 14px;
+  height: 58px; padding-inline: 28px;
+  background: rgba(255,255,255,0.86);
+  backdrop-filter: saturate(1.6) blur(10px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.topbar__back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--fg-muted); }
+.topbar__back:hover { color: var(--fg-primary); }
+.topbar__crumb { font-size: 14px; color: var(--fg-muted); }
+.topbar__sp { flex: 1; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 15px; border: 1px solid transparent; border-radius: var(--r-md);
+  font-size: 14px; font-weight: 600; line-height: 1.4;
+}
+.btn--primary { background: var(--brand); color: #fff; box-shadow: var(--sh-sm); }
+.btn--primary:hover { background: var(--brand-hover); }
+.btn--ghost { background: var(--bg-panel); border-color: var(--border-strong); color: var(--fg-secondary); box-shadow: var(--sh-sm); }
+.btn--ghost:hover { background: var(--bg-subtle); }
+.btn--sm { padding: 6px 12px; font-size: 13.5px; }
+
+/* ---- 骨架 ------------------------------------------------------------- */
+.page {
+  display: grid; grid-template-columns: 248px 1fr;
+  gap: 40px; max-width: 1240px; margin-inline: auto;
+  padding: 32px 28px 64px;
+}
+
+/* ---- 锚点导航 --------------------------------------------------------- */
+.toc { position: sticky; top: 90px; align-self: start; }
+.toc__lbl {
+  display: block; margin-bottom: 12px; padding-inline: 10px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--fg-silent);
+}
+.toc__a {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: var(--r-md);
+  font-size: 14.5px; color: var(--fg-secondary);
+}
+.toc__a:hover { background: var(--bg-hover); }
+.toc__a.on { background: var(--brand-bleed); color: var(--brand); font-weight: 600; }
+.toc__n { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--fg-silent); font-variant-numeric: tabular-nums; }
+.toc__badge {
+  margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px;
+  display: grid; place-items: center; border-radius: 10px;
+  background: var(--conflict-solid); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 1;
+}
+
+.toc__meta {
+  margin-top: 22px; padding: 14px;
+  background: var(--bg-panel); border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md); box-shadow: var(--sh-sm);
+}
+.toc__row { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; font-size: 13.5px; color: var(--fg-muted); }
+.toc__row-k { flex: 1; }
+.toc__row-v { font-family: var(--mono); font-weight: 700; color: var(--fg-primary); font-variant-numeric: tabular-nums; }
+.toc__row-v.ok { color: var(--add); }
+.toc__row-v.warn { color: var(--conflict); }
+.toc__cta { margin-top: 12px; }
+
+/* ---- 文档主体 --------------------------------------------------------- */
+.doc {
+  min-width: 0;
+  padding: 44px 48px 48px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-sm);
+}
+.doc__head { padding-bottom: 20px; border-bottom: 1px solid var(--border-subtle); }
+.doc__titlerow { display: flex; align-items: flex-start; gap: 12px; }
+.doc__h1 {
+  flex: 1; margin: 0;
+  font-size: 34px; font-weight: 700; line-height: 1.22;
+  letter-spacing: -0.026em; color: var(--fg-primary);
+}
+.doc__ver {
+  flex: 0 0 auto; padding: 4px 10px; border-radius: 7px;
+  background: var(--bg-hover);
+  font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--fg-secondary);
+}
+.doc__meta { margin-top: 10px; font-size: 14px; color: var(--fg-muted); }
+
+.sec { margin-top: 44px; scroll-margin-top: 80px; }
+.sec__h2 {
+  margin: 0 0 16px;
+  font-size: 22px; font-weight: 700; line-height: 1.35;
+  letter-spacing: -0.018em; color: var(--fg-primary);
+}
+/* h2 左侧短标记：让分节在长文里可见，比纯字号更清楚 */
+.sec__h2::before {
+  content: ''; display: inline-block;
+  width: 3px; height: 17px; margin-right: 10px;
+  border-radius: 2px; background: var(--brand);
+  vertical-align: -1px;
+}
+
+/* ★ 阅读正文 ★ */
+.p {
+  margin: 0 0 16px;
+  font-size: var(--read-size);
+  line-height: var(--read-lh);
+  max-width: var(--read-measure);
+  color: var(--fg-secondary);
+}
+.p--muted { color: var(--fg-muted); }
+
+/* ---- 知识块 ----------------------------------------------------------- */
+.kb {
+  padding: 22px 24px; margin-bottom: 18px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+}
+.kb--added { border-color: var(--add-border); background: linear-gradient(180deg, var(--add-bg) 0%, #fff 76px); }
+.kb--enriched { border-color: var(--enrich-border); background: linear-gradient(180deg, var(--enrich-bg) 0%, #fff 76px); }
+.kb__head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.kb__h3 {
+  flex: 1; margin: 0;
+  font-size: 19px; font-weight: 650; line-height: 1.42;
+  letter-spacing: -0.014em; color: var(--fg-primary);
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 7px;
+  font-size: 12.5px; font-weight: 700; line-height: 1.5; white-space: nowrap;
+}
+.chip--add { background: var(--add-solid); color: #fff; }
+.chip--enrich { background: var(--enrich-solid); color: #fff; }
+.chip--conflict { background: var(--conflict-solid); color: #fff; }
+.chip--soft { background: var(--bg-hover); color: var(--fg-muted); }
+
+/* 引文：这个产品的立足点，要有明确的视觉身份 */
+.quote {
+  margin: 16px 0;
+  padding: 14px 18px;
+  background: var(--bg-subtle);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  font-size: 15.5px; line-height: 1.75; color: var(--fg-muted);
+  max-width: var(--read-measure);
+}
+.quote__src {
+  display: block; margin-top: 8px;
+  font-family: var(--mono); font-size: 11.5px; color: var(--fg-silent);
+}
+
+/* 补充说明 */
+.callout {
+  margin: 16px 0;
+  padding: 14px 18px;
+  background: var(--enrich-bg);
+  border-left: 3px solid var(--enrich-solid);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+.callout .p { margin: 0; font-size: 16px; color: var(--fg-secondary); }
+
+/* 来源行 */
+.src { display: flex; align-items: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.src__lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-silent); }
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 7px;
+  background: var(--bg-panel); border: 1px solid var(--border-subtle);
+  font-size: 13px; color: var(--fg-muted);
+}
+.pill:hover { border-color: var(--brand-border); color: var(--brand); background: var(--brand-bleed); }
+.pill__para { font-family: var(--mono); font-size: 11.5px; color: var(--fg-silent); }
+.src__n { font-family: var(--mono); font-size: 11.5px; color: var(--fg-silent); margin-left: 2px; }
+
+/* ---- 分歧区：不折叠 --------------------------------------------------- */
+.dis {
+  margin-bottom: 20px;
+  border: 1px solid var(--conflict-solid);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--sh-sm);
+}
+.dis__head {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 16px 20px;
+  background: var(--conflict-bg);
+  border-bottom: 1px solid var(--conflict-border);
+}
+.dis__topic {
+  flex: 1;
+  font-size: 18px; font-weight: 650; line-height: 1.45;
+  letter-spacing: -0.012em; color: var(--conflict);
+}
+.dis__cols { display: grid; grid-template-columns: 1fr 1px 1fr; }
+.dis__col { padding: 20px; min-width: 0; }
+.dis__vline { background: var(--border-subtle); }
+.dis__side { display: flex; align-items: center; gap: 9px; margin-bottom: 11px; }
+.dis__lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-silent); }
+.dis__age { font-size: 12.5px; color: var(--fg-silent); }
+.dis__col .p { font-size: 16px; line-height: 1.75; max-width: none; }
+.dis__col .quote { font-size: 14.5px; max-width: none; margin: 12px 0; }
+.dis__foot {
+  padding: 16px 20px; background: var(--bg-subtle);
+  border-top: 1px solid var(--border-subtle);
+}
+.dis__why { margin: 0; font-size: 16px; line-height: 1.75; color: var(--fg-secondary); max-width: none; }
+.dis__cta { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.dis__rec { font-size: 13.5px; color: var(--fg-muted); }
+
+/* ---- 最近更新 --------------------------------------------------------- */
+.upd { display: flex; gap: 13px; padding: 15px 0; border-bottom: 1px solid var(--border-subtle); }
+.upd__ico { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; }
+.upd__ico--add { background: var(--add-solid); }
+.upd__ico--enrich { background: var(--enrich-solid); }
+.upd__ico--conflict { background: var(--conflict-solid); }
+.upd__body { flex: 1; min-width: 0; }
+.upd__t { margin: 0 0 5px; font-size: 15.5px; line-height: 1.6; color: var(--fg-primary); font-weight: 550; }
+.upd__m { font-size: 13px; color: var(--fg-muted); }
+.upd__time { flex: 0 0 auto; font-family: var(--mono); font-size: 11.5px; color: var(--fg-silent); padding-top: 4px; }
+
+.sl { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
+.sl__t { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-silent); margin-bottom: 10px; }
+.sl__row { display: flex; gap: 10px; padding: 5px 0; align-items: baseline; }
+.sl__type { flex: 0 0 78px; font-family: var(--mono); font-size: 10.5px; color: var(--fg-silent); }
+.sl__x { flex: 1; font-size: 13.5px; line-height: 1.6; color: var(--fg-muted); }
+.sl__time { font-family: var(--mono); font-size: 10.5px; color: var(--fg-silent); }
+
+@media (max-width: 1120px) {
+  .page { grid-template-columns: 1fr; gap: 24px; }
+  .toc { position: static; }
+  .dis__cols { grid-template-columns: 1fr; }
+  .dis__vline { height: 1px; }
+  .doc { padding: 28px 24px 32px; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="topbar__back" href="#">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>
+    返回知识库列表
+  </a>
+  <span class="topbar__crumb">知识库 / AI 产品设计与 Agent 落地</span>
+  <div class="topbar__sp"></div>
+  <button class="btn btn--ghost btn--sm">版本历史</button>
+  <button class="btn btn--ghost btn--sm">编辑</button>
+</header>
+
+<div class="page">
+
+  <!-- ============ 锚点导航 ============ -->
+  <nav class="toc">
+    <span class="toc__lbl">本页结构</span>
+    <a class="toc__a on" href="#s1">类别概览</a>
+    <a class="toc__a" href="#s2">核心知识 <span class="toc__n">4</span></a>
+    <a class="toc__a" href="#s3">方法与实践 <span class="toc__n">2</span></a>
+    <a class="toc__a" href="#s4">案例与证据 <span class="toc__n">2</span></a>
+    <a class="toc__a" href="#s5">分歧与待验证 <span class="toc__badge">1</span></a>
+    <a class="toc__a" href="#s6">最近更新</a>
+
+    <div class="toc__meta">
+      <div class="toc__row"><span class="toc__row-k">知识条目</span><span class="toc__row-v">8</span></div>
+      <div class="toc__row"><span class="toc__row-k">来源卡片</span><span class="toc__row-v">4</span></div>
+      <div class="toc__row"><span class="toc__row-k">引用覆盖率</span><span class="toc__row-v ok">100%</span></div>
+      <div class="toc__row"><span class="toc__row-k">待裁定</span><span class="toc__row-v warn">1</span></div>
+      <div class="toc__cta"><button class="btn btn--primary btn--sm" style="width:100%;justify-content:center">处理待裁定 1 项</button></div>
+    </div>
+  </nav>
+
+  <!-- ============ 文档主体 ============ -->
+  <main class="doc">
+    <header class="doc__head">
+      <div class="doc__titlerow">
+        <h1 class="doc__h1">AI 产品设计与 Agent 落地</h1>
+        <span class="doc__ver">v6</span>
+      </div>
+      <p class="doc__meta">最后更新 今日 14:32 · 由「Building effective agents」触发 · 新增编排选择边界，补充 Eval 前置条件</p>
+    </header>
+
+    <!-- 1 类别概览 -->
+    <section class="sec" id="s1">
+      <h2 class="sec__h2">类别概览</h2>
+      <p class="p">这一类别汇集了把 LLM 能力落地为可交付产品的判断依据，主线有三条：编排形态的选择（固定 workflow 与自主 agent 的边界）、评测先行的迭代方式（没有 eval 就没有迭代方向）、以及上下文供给策略（检索、长上下文与缓存之间的成本权衡）。</p>
+      <p class="p">8 张来源卡片中有 5 张来自一线实践复盘而非论文，因此结论偏工程取舍，适用条件比普适定律更重要。当前存在 1 项未裁定分歧（上下文供给策略）与 1 项待验证结论，均记录在「分歧与待验证」区，未被自动合并进核心知识。</p>
+    </section>
+
+    <!-- 2 核心知识 -->
+    <section class="sec" id="s2">
+      <h2 class="sec__h2">核心知识</h2>
+
+      <article class="kb kb--added">
+        <div class="kb__head">
+          <h3 class="kb__h3">workflow 与 agent 的选择边界</h3>
+          <span class="chip chip--add">本次新增</span>
+        </div>
+        <p class="p">当任务所需步骤可以被预先枚举时，用固定 workflow 组合即可，可预测、可测试、成本可控。只有在任务边界不可预先枚举、且单步失败可被廉价回滚时，才值得付出 agent 自主性带来的不确定性代价。把「能不能枚举步骤」作为第一道判据，比讨论用哪个框架更有效。</p>
+        <div class="src">
+          <span class="src__lbl">来源</span>
+          <a class="pill">anthropic.com · Building effective agents <span class="pill__para">¶7</span></a>
+          <span class="src__n">1 来源</span>
+        </div>
+      </article>
+
+      <article class="kb">
+        <div class="kb__head">
+          <h3 class="kb__h3">上下文中部信息利用率显著低于首尾</h3>
+        </div>
+        <p class="p">在多文档问答任务中，把正确答案放在上下文中间位置时准确率明显下降，呈 U 形曲线。因此无论采用哪种上下文供给方案，都应避免把关键信息置于长上下文中部。</p>
+        <blockquote class="quote">
+          We find that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts.
+          <span class="quote__src">arxiv.org · Lost in the Middle ¶2</span>
+        </blockquote>
+        <div class="src">
+          <span class="src__lbl">来源</span>
+          <a class="pill">arxiv.org · Lost in the Middle <span class="pill__para">¶2</span></a>
+          <span class="src__n">2 来源</span>
+        </div>
+      </article>
+
+      <article class="kb kb--enriched">
+        <div class="kb__head">
+          <h3 class="kb__h3">Eval 驱动迭代：没有评测集就没有迭代方向</h3>
+          <span class="chip chip--enrich">本次补充</span>
+        </div>
+        <p class="p">产品化 LLM 应用的迭代速度取决于评测闭环的质量，而不是模型选择。应先用真实失败样本构建小而准的评测集，再谈提示词优化与模型替换。</p>
+        <div class="callout">
+          <p class="p"><strong>本次补充的适用条件：</strong>评测集必须先覆盖真实失败模式。若评测集与线上分布脱节，eval 分数提升不反映线上表现 —— 这也是「线下线上不一致」的最常见原因。</p>
+        </div>
+        <div class="src">
+          <span class="src__lbl">来源</span>
+          <a class="pill">hamel.dev · Your AI Product Needs Evals <span class="pill__para">¶44</span></a>
+          <a class="pill">eugeneyan.com · 线下 eval 与线上表现</a>
+          <span class="src__n">3 来源</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- 5 分歧与待验证 -->
+    <section class="sec" id="s5">
+      <h2 class="sec__h2">分歧与待验证</h2>
+      <p class="p p--muted">此区内容不会被自动合并进核心知识。分歧保留在此直到人工裁定，不会自动消失。</p>
+
+      <div class="dis">
+        <div class="dis__head">
+          <span class="chip chip--conflict">待裁定</span>
+          <span class="dis__topic">在中小规模私有语料上，长上下文直接注入能否替代分块 RAG？</span>
+        </div>
+
+        <div class="dis__cols">
+          <div class="dis__col">
+            <div class="dis__side">
+              <span class="dis__lbl">既有结论</span>
+              <span class="dis__age">v3 · 已被 4 个知识块引用</span>
+            </div>
+            <p class="p">分块检索仍是私有语料问答的默认方案。即使模型标称支持极长上下文，其对上下文中部信息的利用率显著低于首尾，应通过检索把相关片段提到上下文前部。</p>
+            <blockquote class="quote">…significantly degrades when models must access relevant information in the middle of long contexts.
+              <span class="quote__src">arxiv.org · Lost in the Middle ¶2</span>
+            </blockquote>
+          </div>
+
+          <div class="dis__vline"></div>
+
+          <div class="dis__col">
+            <div class="dis__side">
+              <span class="dis__lbl">新证据</span>
+              <span class="dis__age">抓取于今日</span>
+            </div>
+            <p class="p">随着 prompt caching 将重复前缀的输入成本降低一个数量级，对总量在数十万 token 以内、更新不频繁的语料，直接全量注入加缓存在工程复杂度、召回上限和端到端延迟三个维度上同时优于自建分块检索链路。</p>
+            <blockquote class="quote">缓存命中的输入 token 按显著折扣计费，且缓存前缀可在多次请求间复用。
+              <span class="quote__src">platform.openai.com · Prompt caching</span>
+            </blockquote>
+          </div>
+        </div>
+
+        <div class="dis__foot">
+          <p class="dis__why"><strong>为什么这是真冲突而非误判：</strong>两侧论断都成立，但成立条件不同 ——「中部利用率下降」是关于模型注意力分布的实验发现，「全量注入更优」是关于工程总成本的权衡结论。前者不因缓存降价而失效，后者不因 U 形曲线而不成立。</p>
+          <div class="dis__cta">
+            <button class="btn btn--primary">进入裁定</button>
+            <span class="dis__rec">推荐出口：两者并存并标注适用条件</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 最近更新 -->
+    <section class="sec" id="s6">
+      <h2 class="sec__h2">最近更新</h2>
+
+      <div class="upd">
+        <div class="upd__ico upd__ico--add"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+        <div class="upd__body">
+          <p class="upd__t">新增「workflow 与 agent 的选择边界」「三类编排模式的失败成本对比」</p>
+          <span class="upd__m">来源：Building effective agents · anthropic.com</span>
+        </div>
+        <span class="upd__time">14:32</span>
+      </div>
+
+      <div class="upd">
+        <div class="upd__ico upd__ico--enrich"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 3v18M5 10l7-7 7 7"/></svg></div>
+        <div class="upd__body">
+          <p class="upd__t">为「Eval 驱动迭代」补充前置条件：评测集需先覆盖真实失败模式</p>
+          <span class="upd__m">来源：Your AI Product Needs Evals · hamel.dev</span>
+        </div>
+        <span class="upd__time">14:32</span>
+      </div>
+
+      <div class="upd">
+        <div class="upd__ico upd__ico--conflict"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 4v16M5 8l7-4 7 4"/></svg></div>
+        <div class="upd__body">
+          <p class="upd__t">记录分歧「长上下文注入 vs 分块 RAG」，未覆盖既有结论，等待裁定</p>
+          <span class="upd__m">来源：Prompt caching · platform.openai.com</span>
+        </div>
+        <span class="upd__time">昨天</span>
+      </div>
+
+      <div class="sl">
+        <div class="sl__t">静默处理 · 未改动知识库</div>
+        <div class="sl__row">
+          <span class="sl__type">DUPLICATE</span>
+          <span class="sl__x">「agent 与 workflow 的区别」已存在，仅追加来源引用</span>
+          <span class="sl__time">14:32</span>
+        </div>
+        <div class="sl__row">
+          <span class="sl__type">IGNORE</span>
+          <span class="sl__x">页脚订阅区块与推荐阅读，无实质信息</span>
+          <span class="sl__time">14:32</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+</body>
+</html>

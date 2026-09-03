@@ -23,9 +23,33 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/* 切块规则的唯一来源。产品侧（src/lib/extract.ts）是它的 TypeScript 移植版，
+   主项目有单测对两者逐字节比对，防止漂移。改切块规则请改 chunking.mjs。 */
+import { CHUNK_VERSION, chunkText } from './chunking.mjs';
+/* 判定 Prompt 与 Schema 的唯一来源。产品侧（src/lib/judge.ts）是它的 TypeScript
+   移植版，主项目有 parity 测试对三处逐字比对（本模块、TS 版、judge-prompt.md）。
+   改 Prompt 请改 judge-prompt.mjs，不要在这里就地改。 */
+import { JUDGE_PROMPT_VERSION, SYSTEM_PROMPT, buildUserPrompt } from './judge-prompt.mjs';
+
 const DIR = dirname(fileURLToPath(import.meta.url));
-const DATASET = join(DIR, 'dataset.csv');
-const OUTPUT = join(DIR, 'predictions.csv');
+
+/* 数据集与输出路径可用环境变量覆盖。
+   动机：首轮跑批前需要验证「抓取 → 调模型 → 写 CSV」这条链路是否通，
+   但 dataset.csv 尚未标注完，而脚本（正确地）拒绝在无标注时运行。
+   路径硬编码会逼人去改真实评测集来做验证 —— 那是很容易忘记还原的操作。
+
+   另一个用途见 START-HERE.md 第 7 步：改进 Prompt 后要复跑并对比前后指标，
+   用 EVAL_OUTPUT 指向不同文件就不必手动备份改名。 */
+const DATASET = process.env.EVAL_DATASET
+  ? (process.env.EVAL_DATASET.startsWith('/')
+      ? process.env.EVAL_DATASET
+      : join(DIR, process.env.EVAL_DATASET))
+  : join(DIR, 'dataset.csv');
+const OUTPUT = process.env.EVAL_OUTPUT
+  ? (process.env.EVAL_OUTPUT.startsWith('/')
+      ? process.env.EVAL_OUTPUT
+      : join(DIR, process.env.EVAL_OUTPUT))
+  : join(DIR, 'predictions.csv');
 const CACHE = join(DIR, '.fetch-cache.json');
 
 const API_KEY = process.env.AI_API_KEY;
@@ -81,6 +105,17 @@ const BASELINE_KB = {
       { title: '解码阶段受显存带宽而非算力约束',
         body: '解码是逐 token 的自回归过程，每步都要读取全部权重与 KV Cache，因此瓶颈在显存带宽而非算力。这决定了提升吞吐的主要手段是提高显存效率与批大小，而非单纯堆算力。',
         cites: 'kipp.ly · Transformer Inference Arithmetic' },
+      /* ★ 这一条必须与种子保持同步 ★
+         它是种子 kb-infra v2 新增的知识块（见 scripts/seed-data.ts）。
+         BASELINE_KB 代表「评测开始时知识库里已经有什么」，
+         漏掉它会让评测结果失真：若某篇评测文章正好讲这个论点，
+         模型看不到库里已有，就会判 ADD，而正确答案是 DUPLICATE。
+
+         klipp-spec.md 开篇要求 BASELINE_KB 与种子内容一致，
+         否则评测不可复现 —— 改种子知识块时这里要一起改。 */
+      { title: '小批量场景下 KV Cache 可能不划算',
+        body: '批大小很小时瓶颈在显存带宽而非算力，此时读取 KV Cache 的带宽开销可能超过重算注意力的算力开销。这种场景下应放弃 KV Cache、直接付算力成本。',
+        cites: 'kipp.ly · Transformer Inference Arithmetic' },
     ],
   },
   'kb-eval': {
@@ -119,43 +154,22 @@ const BASELINE_KB = {
 };
 
 /* ---- Judge Prompt（与 judge-prompt.md 保持一致） ----------------------- */
-const SYSTEM_PROMPT = `你是一个知识库增量整理助手。你的任务是判断一篇新文章对某个已有知识库产生什么影响。
-
-你必须从以下五类中选择恰好一个，按顺序检查，第一个命中的即为结论：
-
-1. IGNORE —— 正文无可提炼的知识点，或与目标类别无关。
-   典型：产品营销页、纯导航或索引页、招聘广告、只报道事件而不解释原理的快讯、内容主体在视频或图片中而正文仅有一两句话。
-
-2. DUPLICATE —— 正文的核心结论与知识库中某条既有结论实质相同，只是表述不同。
-   判断方法：把正文结论和既有结论各压缩成一句话，若两句话在做同一个断言，即为 DUPLICATE。
-   注意：仅重复既有结论算 DUPLICATE；重复之后又补充了条件或证据，则属于 ENRICH。
-
-3. CONFLICT —— 正文的结论与某条既有结论矛盾，且两者都有依据，不是简单的对错问题。
-   必须同时满足：（a）新结论否定或限制了既有结论的成立；（b）两侧都有依据，而非一方明显错误或已过时。
-   反例（都不是 CONFLICT）：只加限制条件没否定 → ENRICH；新结论明显错误或过时 → IGNORE；讨论的不是同一件事 → ADD。
-   自查：若要把两条都写进知识库，是否需要额外说明「各自在什么条件下成立」？需要则 CONFLICT，不需要则 ENRICH。
-
-4. ENRICH —— 正文补充了某条既有结论的适用条件、例子或证据，但不改变该结论本身。
-   三种形态：加条件、加具体例子、加数据证据。
-   自查：这个结论能否脱离既有结论独立成立？能独立成立则 ADD，必须依附才有意义则 ENRICH。
-   若正文同时包含独立新结论和依附性补充，按更重的判，即判 ADD。
-
-5. ADD —— 前四类都不命中。正文提出了知识库中不存在的独立结论。
-
-硬性要求：
-- 必须引用正文中的具体片段作为判定依据。没有依据的判定视为无效。
-- 判定为 DUPLICATE、CONFLICT、ENRICH 时，必须指明是与哪一条既有知识发生关系。
-- 若正文证据不足以支撑任何判定，返回 IGNORE 并在 reason 中说明「证据不足」。
-- 不要为了给出结论而推断正文没有明确表达的内容。
-- 严格按给定 JSON 格式输出，不要输出任何额外文字。
-
-输出 JSON 格式：
-{"type":"ADD|ENRICH|CONFLICT|DUPLICATE|IGNORE","related_block_index":整数或null,"evidence_chunk_id":"段落编号字符串或null","evidence_quote":"正文原文片段，不要改写","reason":"一到两句话说明触发了哪条判定规则","confidence":0到1的数字}`;
-
 /* ---- CSV 工具 ---------------------------------------------------------- */
 function parseCsv(text) {
-  const lines = text.split('\n').filter(l => l.trim());
-  const head = splitCsvLine(lines[0]);
+  /* ★ 必须剥掉 BOM ★
+     Excel / Numbers 保存 CSV 时会加 UTF-8 BOM（\uFEFF）。
+     不剥的话表头首列键名变成 "\uFEFFid" 而不是 "id"，
+     于是 row.id 恒为 undefined —— 日志里打印出 "undefined 错"，
+     写进 predictions.csv 的 id 列也全是空。
+
+     后果比看起来严重：id 是回溯样本的唯一线索，
+     全空意味着 Bad Case 归因（评测流程第 6 步）根本没法做，
+     而那是整个评测里最有价值的一步。
+
+     标注一定是在 Excel 里做的，所以这个坑必然会踩到。 */
+  const clean = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const lines = clean.split('\n').filter(l => l.trim());
+  const head = splitCsvLine(lines[0]).map(h => h.trim());
   return lines.slice(1).map(l => {
     const cells = splitCsvLine(l);
     const o = {};
@@ -182,11 +196,14 @@ function toCsv(rows, cols) {
   return [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\n') + '\n';
 }
 
-/* ---- 抓取与切块 -------------------------------------------------------- */
+/* ---- 抓取与切块 --------------------------------------------------------
+   缓存键带上切块版本号：切块规则一改，旧缓存里的 chunks 就是过期的段落编号，
+   直接复用会让 evidence_chunk_id 对不上正文。带版本号后规则变更自动失效。 */
 const cache = existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, 'utf8')) : {};
 
 async function fetchChunks(url) {
-  if (cache[url]) return cache[url];
+  const cacheKey = `${CHUNK_VERSION}::${url}`;
+  if (cache[cacheKey]) return cache[cacheKey];
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 20000);
   try {
@@ -199,10 +216,14 @@ async function fetchChunks(url) {
     const dom = new JSDOM(await res.text(), { url });
     const art = new Readability(dom.window.document).parse();
     if (!art) throw new Error('正文抽取失败');
-    // 按段落切块，过滤过短段落
-    const paras = (art.textContent || '').split(/\n\s*\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(s => s.length > 40);
-    const result = { title: (art.title || '').trim(), chunks: paras.slice(0, 40).map((t, i) => ({ id: String(i + 1), text: t.slice(0, 900) })) };
-    cache[url] = result;
+    /* 切块走 chunking.mjs（单一来源）。
+       v1 曾在这里就地按空行切段并硬截断到 900 字符，实测导致长文只保留 5%，
+       连 arxiv abstract 里「over 80% agreement」这种核心论断都被截掉。详见 chunking.mjs 文件头。 */
+    const result = {
+      title: (art.title || '').trim(),
+      chunks: chunkText(art.textContent || ''),
+    };
+    cache[cacheKey] = result;
     writeFileSync(CACHE, JSON.stringify(cache, null, 1));
     return result;
   } catch (e) {
@@ -216,27 +237,8 @@ async function judge(kbId, card) {
   const kb = BASELINE_KB[kbId];
   if (!kb) throw new Error('未知知识库：' + kbId);
 
-  const blocksText = kb.blocks.map((b, i) =>
-    `[${i}] ${b.title}\n${b.body}\n（来源：${b.cites}）`).join('\n\n');
-  const chunksText = card.chunks.map(c => `[¶${c.id}] ${c.text}`).join('\n\n');
-
-  const user = `## 目标知识库：${kb.name}
-
-### 该知识库已有的知识条目
-
-${blocksText}
-
-### 待判定的新文章
-
-标题：${card.title}
-来源站点：${card.site}
-
-正文（已按段落编号）：
-${chunksText}
-
----
-
-请判断这篇文章对上述知识库的影响，按 System Prompt 中的五类顺序检查后给出结论。`;
+  /* Prompt 拼装走 judge-prompt.mjs，保证与产品逐字一致 */
+  const user = buildUserPrompt(kb, card);
 
   const res = await fetch(BASE_URL + '/chat/completions', {
     method: 'POST',
@@ -270,7 +272,7 @@ if (!todo.length) {
 const prev = (RESUME && existsSync(OUTPUT)) ? parseCsv(readFileSync(OUTPUT, 'utf8')) : [];
 const doneIds = new Set(prev.map(r => r.id));
 
-console.log(`跑批 ${todo.length} 条  模型 ${MODEL}\n`);
+console.log(`跑批 ${todo.length} 条  模型 ${MODEL}  切块 ${CHUNK_VERSION}  判定 ${JUDGE_PROMPT_VERSION}\n`);
 const results = [...prev];
 let tokens = 0;
 

@@ -15,9 +15,16 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
-const PRED = join(DIR, 'predictions.csv');
 
-if (!existsSync(PRED)) { console.error('找不到 predictions.csv，请先跑 node run-eval.mjs'); process.exit(1); }
+/* 与 run-eval.mjs 的 EVAL_OUTPUT 对应：改进 Prompt 后要对比前后指标
+   （见 START-HERE.md 第 7 步），两轮结果需要分别打分而不互相覆盖。 */
+const PRED = process.env.EVAL_PRED
+  ? (process.env.EVAL_PRED.startsWith('/')
+      ? process.env.EVAL_PRED
+      : join(DIR, process.env.EVAL_PRED))
+  : join(DIR, 'predictions.csv');
+
+if (!existsSync(PRED)) { console.error(`找不到 ${PRED}，请先跑 node run-eval.mjs`); process.exit(1); }
 
 const LABELS = ['ADD', 'ENRICH', 'CONFLICT', 'DUPLICATE', 'IGNORE'];
 
@@ -33,8 +40,13 @@ function splitCsvLine(line) {
   out.push(cur); return out;
 }
 const text = readFileSync(PRED, 'utf8');
-const lines = text.split('\n').filter(l => l.trim());
-const head = splitCsvLine(lines[0]);
+/* 剥 BOM：predictions.csv 是脚本自己写的、本无 BOM，
+   但用户很可能在 Excel 里打开看过再保存 —— 那一步会加上 BOM，
+   之后首列键名带 \uFEFF，id 取不到，Bad Case 清单就没法定位样本。
+   与 run-eval.mjs 的 parseCsv 保持一致处理。 */
+const clean = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+const lines = clean.split('\n').filter(l => l.trim());
+const head = splitCsvLine(lines[0]).map(h => h.trim());
 const rows = lines.slice(1).map(l => {
   const c = splitCsvLine(l); const o = {};
   head.forEach((h, i) => { o[h] = (c[i] || '').trim(); });

@@ -1,49 +1,40 @@
-# 依赖
+# 依赖与构建产物
 node_modules/
-.pnp
-.pnp.js
-
-# Next.js 构建产物
 .next/
 out/
 build/
 dist/
-
-# 环境变量 —— 绝对不能提交
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# 评测产物（含真实链接与预测结果，视需要决定是否提交）
-eval/predictions.csv
-eval/metrics.json
-eval/metrics.md
-eval/.fetch-cache.json
-eval/node_modules/
-
-# 日志
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# 系统
-.DS_Store
-Thumbs.db
-
-# 编辑器
-.vscode/*
-!.vscode/extensions.json
-.idea/
-
-# 类型检查缓存
 *.tsbuildinfo
 next-env.d.ts
 
-# Vercel
-.vercel
+# 环境变量 —— 绝不提交
+.env
+.env.*
+!.env.example
 
-# 数据库本地卷（若用 bind mount）
-pgdata/
+# 评测产物（由 eval/ 脚本生成，含抓取缓存与跑批结果）
+eval/node_modules/
+eval/predictions.csv
+eval/metrics.json
+eval/metrics.md
+eval/confusion.md
+eval/.fetch-cache.json
+eval/REPORT.md
+
+# 种子抓取缓存
+.cache/
+
+# 测试产物
+coverage/
+playwright-report/
+test-results/
+# playwright-cli 的浏览器会话日志（调试时自动生成）
+.playwright-cli/
+
+# 编辑器与系统
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+npm-debug.log*

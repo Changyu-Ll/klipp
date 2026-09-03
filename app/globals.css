@@ -1,0 +1,3870 @@
+/* ==========================================================================
+   Klipp · 全局样式
+   --------------------------------------------------------------------------
+   这里只写「结构与布局」。所有视觉值一律引用 klipp-design-tokens.css 的语义别名。
+
+   下游禁止事项（klipp-design-tokens.md §7.1）在本文件同样生效：
+     零裸色值、零裸字号、零裸行高、零裸间距、零裸圆角、零裸时长
+   唯一的例外是纯结构值（flex/grid 的 1fr、100%、min-width:0 之类），
+   它们不属于视觉令牌管辖范围。
+   ========================================================================== */
+
+@import './styles/klipp-design-tokens.css';
+
+/* ---- 自托管字体 --------------------------------------------------------
+   只自托管 latin 子集：Inter（左栏无衬线）、Source Serif 4（右栏衬线）、
+   IBM Plex Mono（机器事实）。四个文件共约 129KB，落在 public/fonts/。
+   中文走令牌里已写好的系统回退栈（苹方 / 思源黑 → 宋体 / 思源宋），
+   不做中文 webfont —— 思源宋体全量 10MB+，对作品集不值得，
+   而双学派的物理判据（行盒比 1.49）由令牌的字号与行高保证，
+   与 webfont 是否加载无关。
+
+   不引 Google Fonts CDN：私有化部署不能依赖外网，也免掉隐私问题。
+
+   unicode-range 限定在拉丁字符：中文字符不会触发这些字体下载，
+   浏览器直接走系统栈，省掉无用的字体请求。
+   ---------------------------------------------------------------------- */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  /* 可变字体，单文件覆盖全部字重 */
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-variable.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/fonts/source-serif-4-latin-variable.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+/* IBM Plex Mono 不是可变字体，必须按字重分开声明。
+   写成 `font-weight: 400 600` 加单文件是错的 —— 那会让浏览器
+   把 400 的字形拿去合成 600，等宽字的字重差就丢了。
+   令牌里等宽只用到 400（数字）与 600（状态标签）两档。 */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---- 重置 ------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg-canvas);
+  color: var(--color-fg-body);
+  font-family: var(--font-family-utility);
+  overflow: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* 屏幕阅读器专用 */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 跳转到主内容 —— 键盘用户的第一个可聚焦元素 */
+.skip-link {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-12));
+  inset-inline-start: var(--space-2);
+  z-index: var(--z-overlay);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-btn);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-interactive);
+  font-size: var(--type-l-summary-size);
+  transition: inset-block-start var(--motion-hover) var(--ease-standard);
+}
+.skip-link:focus-visible {
+  inset-block-start: var(--space-2);
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+
+/* ==========================================================================
+   应用外壳：窄导航条 + 双栏工作台
+   ========================================================================== */
+
+/* ---- 侧栏 --------------------------------------------------------------
+   ★ v2：从 56px 纯图标栏改为 236px 带文字标签 ★
+
+   v1 那栏五个图标的含义无法自解释 —— 「天平」是待裁定、「时钟」是版本历史，
+   第一次进来只能靠悬浮试。图标栏适合功能少且极常用的场景（如 VS Code 活动栏），
+   而这里有 6 个入口 + 4 个知识库快捷项，靠图标记不住。
+
+   代价是主内容区窄了约 180px。在 1440px 屏上双栏仍有 1200px 可用，
+   落在可接受范围内；1280px 以下会收回图标模式（见文件末尾媒体查询）。
+   ---------------------------------------------------------------------- */
+
+.app {
+  display: flex;
+  height: 100vh;
+}
+
+.nav {
+  flex: 0 0 236px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-5) var(--space-3);
+  background: var(--color-bg-panel);
+  border-inline-end: var(--border-hairline) solid var(--color-border-subtle);
+  overflow-y: auto;
+}
+.nav__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-5);
+}
+.nav__logo {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-btn);
+  /* logo 用品牌色，不用 ADD 绿 —— 品牌标识不该和状态色混淆 */
+  background: var(--color-brand-solid);
+  color: var(--color-brand-fg);
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-title-size);
+  font-weight: 700;
+}
+.nav__wordmark {
+  font-size: var(--type-l-title-size);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--color-fg-primary);
+}
+.nav__sec {
+  margin-block: var(--space-4) var(--space-1);
+  padding-inline: var(--space-2);
+  font-family: var(--font-family-utility);
+  font-size: var(--type-r-label-size);
+  font-weight: var(--type-r-label-weight);
+  letter-spacing: var(--type-r-label-ls);
+  text-transform: uppercase;
+  color: var(--color-fg-silent);
+}
+.nav__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-btn);
+  font-size: var(--type-l-summary-size);
+  line-height: 1.45;
+  color: var(--color-fg-secondary);
+  transition:
+    background-color var(--motion-hover) var(--ease-standard),
+    color var(--motion-hover) var(--ease-standard);
+}
+.nav__item svg {
+  flex: 0 0 auto;
+  color: var(--color-icon-silent);
+}
+.nav__item:hover {
+  background: var(--color-bg-subtle);
+  color: var(--color-fg-primary);
+}
+.nav__item.is-active {
+  background: var(--color-brand-bleed);
+  color: var(--color-brand-text);
+  font-weight: 600;
+}
+.nav__item.is-active svg {
+  color: var(--color-brand-solid);
+}
+.nav__item:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+/* 计数与角标推到右端 */
+.nav__n {
+  margin-inline-start: auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-numeric-size);
+  color: var(--color-fg-silent);
+  font-variant-numeric: tabular-nums;
+}
+.nav__badge {
+  margin-inline-start: auto;
+}
+/* 知识库快捷项前面的类别色点 */
+.nav__dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+.nav__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav__spacer {
+  flex: 1;
+}
+
+/* 窄屏收回图标模式：文字标签在窄屏挤压主内容区，得不偿失 */
+@media (max-width: 1280px) {
+  .nav {
+    flex: 0 0 60px;
+    align-items: center;
+    padding-inline: var(--space-2);
+  }
+  .nav__wordmark,
+  .nav__sec,
+  .nav__label,
+  .nav__n {
+    display: none;
+  }
+  .nav__item {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .nav__brand {
+    padding-inline: 0;
+  }
+  .nav__badge {
+    position: absolute;
+    inset-block-start: -3px;
+    inset-inline-end: -3px;
+    margin-inline-start: 0;
+  }
+}
+
+/* ---- 双栏骨架 ---------------------------------------------------------
+   分割线是独立的 1px 网格轨道（见令牌 .klipp-shell），不是某个容器的 border ——
+   这样它贯穿整个视口高度，读作「一个工作台被分成两区」而非「两个盒子并排」。
+   ---------------------------------------------------------------------- */
+
+.klipp-shell {
+  flex: 1;
+  position: relative; /* L1 连线层的定位基准 */
+  min-width: 0;
+  height: 100vh;
+}
+/* ★ 高度约束只在工作台骨架内生效 ★
+   这两个类同时承载了两件事：排版尺度（字号/行高/字族）与布局高度。
+   裁定屏的「预览效果」框复用了 .klipp-col-editorial 来拿排版尺度，
+   却连带继承了 height:100vh，被撑出约 500px 空白。
+
+   用 .klipp-shell > 限定作用域：想要排版就单独用这个类，
+   想要满高分栏则必须放在工作台骨架里。 */
+.klipp-shell > .klipp-col-utility,
+.klipp-shell > .klipp-col-editorial {
+  min-width: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+/* ==========================================================================
+   左栏 · Tech Utility（为「扫」设计，只用 --type-l-*）
+   ========================================================================== */
+
+.inputbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* 负上 margin 让输入区贴顶，再用 margin-block-end 补回等量间距，
+     否则后续内容会整体上移钻到 sticky 层下方。 */
+  margin: calc(-1 * var(--layout-pad-left)) calc(-1 * var(--layout-pad-left))
+    var(--layout-pad-left);
+  padding: var(--space-3) var(--layout-pad-left);
+  background: var(--color-bg-canvas);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.inputbar .input {
+  flex: 1;
+  min-width: 0;
+}
+.inputbar__count {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+.inputbar__error {
+  margin: 0 0 var(--space-2);
+  color: var(--color-state-error-text);
+  font-size: var(--type-l-meta-size);
+  line-height: var(--type-l-meta-lh);
+}
+
+/* ---- 提交进度行 ------------------------------------------------------
+   连粘多条时每条一行，互不阻塞 —— 视觉上直接体现「并行而非排队」。
+   处理中态刻意无色相：解析中是过程不是结果，不该占用四色配额。
+   ---------------------------------------------------------------------- */
+.submitlog {
+  margin-block-end: var(--space-2);
+  display: grid;
+  gap: var(--space-1);
+}
+.submitlog__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-inline-start: var(--border-marker) solid var(--color-state-pending-border);
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-chip);
+  font-size: var(--type-l-meta-size);
+  line-height: var(--type-l-meta-lh);
+  color: var(--color-fg-secondary);
+}
+.submitlog__row.is-error {
+  border-inline-start-color: var(--color-state-error-solid);
+  background: var(--color-state-error-bleed);
+  color: var(--color-state-error-text);
+}
+.submitlog__site {
+  flex: 0 0 auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  color: var(--color-fg-muted);
+}
+.submitlog__note {
+  flex: 1;
+  min-width: 0;
+}
+
+.listbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--layout-pad-left));
+  padding: var(--space-2) var(--layout-pad-left);
+}
+.listbar__tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+.listbar__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-chip);
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+  cursor: pointer;
+}
+.listbar__tab.is-active {
+  background: var(--color-bg-subtle);
+  color: var(--color-fg-primary);
+  font-weight: 500;
+}
+.listbar__spacer {
+  flex: 1;
+}
+
+/* ---- 卡片流：0 间距 + 1px 分割线连续列表 ----------------------------
+   连续列表而非分离式卡片：8 张卡片各带 8px 间距会吃掉 64px 垂直空间，
+   在 1440×900 下这正好是「第 8 张能否完整可见」的临界量。
+   ---------------------------------------------------------------------- */
+
+.cards {
+  margin-inline: calc(-1 * var(--layout-pad-left));
+  padding-block-end: var(--space-12);
+}
+
+/* align-content:start —— grid 默认 stretch 会把行拉满 min-height，
+   视觉上吃掉 padding-block，令内边距塌成约 2px。
+
+   ★ v2 去掉了这里的 border-radius: 0 ★
+   那是「卡片靠 1px 分割线连成一列」时代的产物 —— 连续列表的中间项
+   有圆角会露出背景色，所以必须直角。现在卡片彼此分离（gap 12px），
+   圆角由令牌 --radius-card 提供，这里再置 0 会把它盖掉。 */
+.card {
+  display: grid;
+  grid-template-columns: var(--size-favicon) 1fr;
+  gap: var(--space-3);
+  align-content: start;
+}
+.card__favicon {
+  width: var(--size-favicon);
+  height: var(--size-favicon);
+  margin-block-start: 2px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-chip);
+  background: var(--color-bg-subtle);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  font-weight: var(--type-l-status-weight);
+  color: var(--color-fg-secondary);
+  text-transform: uppercase;
+}
+.card__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.card__srcline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.card__dot {
+  width: 2px;
+  height: 2px;
+  border-radius: var(--radius-badge);
+  background: var(--color-border-strong);
+}
+.card__title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+a.card__title:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.card__summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-fg-secondary);
+}
+.card__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: 2px;
+  flex-wrap: nowrap;
+}
+.card__foot-spacer {
+  flex: 1;
+}
+.card__impact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.card__tags {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.card__more {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  color: var(--color-fg-silent);
+}
+
+/* 处理中：进度条 */
+.proc {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.proc__track {
+  width: 88px;
+  height: var(--size-confbar-h);
+  background: var(--color-state-pending-track);
+  overflow: hidden;
+}
+.proc__fill {
+  height: 100%;
+  background: var(--color-fg-muted);
+}
+
+/* 失败态字段对照：成功字段正常，失败字段减弱但仍可读。
+   用 muted（5.08:1 AA）而非 disabled（2.16:1）—— 若失败说明本身读不清，
+   「失败时仍保留已获得信息并可重试」这条验收标准在界面上就不成立。 */
+/* ★ v2：从横排改为两行并列 ★
+   「已保留 / 未获取」是对照关系，横排挤在一行时两项会连成一句话读，
+   对照就不成立了 —— 而这个对照正是「失败不连带丢弃已有数据」的证明。
+   一行一项，标记对齐，才能一眼看出「留下了什么、缺了什么」。 */
+.kv {
+  display: grid;
+  gap: var(--space-1);
+}
+.kv__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--type-l-meta-size);
+}
+.kv__mark {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+}
+.kv__mark--ok {
+  color: var(--color-state-enrich-fg);
+}
+.kv__mark--no {
+  color: var(--color-fg-muted);
+}
+
+.cards__empty {
+  padding: var(--space-8) var(--layout-pad-left);
+  color: var(--color-fg-muted);
+  font-size: var(--type-l-summary-size);
+  line-height: var(--type-l-summary-lh);
+}
+
+/* ==========================================================================
+   右栏 · Editorial Monocle（为「读」设计，只用 --type-r-*）
+   ========================================================================== */
+
+.klipp-col-editorial {
+  display: flex;
+  flex-direction: column;
+  padding-block-end: var(--space-12);
+}
+.pane__head {
+  flex: 0 0 auto;
+}
+.pane__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.pane__scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.section {
+  margin-block-start: var(--rhythm-section);
+}
+.section__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.section__spacer {
+  flex: 1;
+}
+
+/* ---- L2 变更流条目：默认折叠成一行 ----------------------------------
+   右栏永远不能变成日志控制台。判据：8 张卡片入库后右栏仍应有 ≥60%
+   垂直空间给知识库内容本身，所以常驻条目上限 3 条、默认全折叠。
+
+   ★ v2：从「一条底线」改为独立卡片 ★
+   v1 每条只有 border-block-end，内容直接贴在画布上 ——
+   与左栏卡片化之后的视觉语言不一致，右栏看起来像没做完。
+   ---------------------------------------------------------------------- */
+
+.chg {
+  margin-block-end: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+  transition:
+    box-shadow var(--motion-hover) var(--ease-standard),
+    border-color var(--motion-hover) var(--ease-standard);
+}
+.chg:hover {
+  box-shadow: var(--shadow-md);
+}
+/* ★ 只有第一个待裁定给强调色底，其余降为描边 ★
+   多个琥珀色块连成一片会互相稀释，反而没有落点。
+   「最该先处理的那一个」才配得上最强的视觉权重。 */
+.chg--conflict {
+  border-color: var(--color-state-conflict-border);
+}
+.chg--conflict.is-top {
+  background: var(--color-state-conflict-bleed);
+  border-color: var(--color-state-conflict-marker);
+}
+.chg__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+.chg__row:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.chg__text {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chg__caret {
+  color: var(--color-icon-silent);
+  flex: 0 0 auto;
+  transition: transform var(--motion-collapse) var(--ease-standard);
+}
+.chg.is-open .chg__caret {
+  transform: rotate(90deg);
+}
+.chg__panel {
+  display: none;
+  padding-block: var(--space-3) 0;
+  margin-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.chg.is-open .chg__panel {
+  display: block;
+}
+.chg__kb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-fg-muted);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-meta-size);
+  white-space: nowrap;
+}
+.chg__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+/* ---- 知识库列表 ------------------------------------------------------ */
+
+.kb {
+  display: block;
+  padding-block: var(--space-3);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+  transition: background-color var(--motion-hover) var(--ease-standard);
+}
+.kb:hover {
+  background: var(--color-bg-subtle);
+}
+.kb:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.kb__top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kb__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-r-h3-size);
+  font-weight: var(--type-r-h3-weight);
+  line-height: var(--type-r-h3-lh);
+  color: var(--color-fg-primary);
+}
+.kb__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+}
+.kb__foot-spacer {
+  flex: 1;
+}
+.kb-counter {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-numeric-size);
+  font-weight: var(--type-l-status-weight);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: var(--font-feature-numeric);
+  color: var(--color-fg-primary);
+  display: inline-block;
+}
+.kb.is-target {
+  background: var(--color-state-add-bleed);
+}
+
+/* ---- L0 静默日志 -----------------------------------------------------
+   DUPLICATE / IGNORE 不进主界面，只在这里出现。
+   但 IGNORE 必须附 AI 理由 —— 静默不等于不可审计。
+   --color-fg-silent 是全阶唯一低于 AA 的文本色，仅限本区使用。
+   ---------------------------------------------------------------------- */
+
+.silentlog {
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.silentlog__row {
+  display: flex;
+  gap: var(--space-2);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  line-height: 1.9;
+  color: var(--color-fg-silent);
+}
+.silentlog__type {
+  flex: 0 0 auto;
+  letter-spacing: var(--type-l-status-ls);
+}
+
+/* ---- 引文与来源 ------------------------------------------------------ */
+
+.cite-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+}
+/* 仅来源标注（种子历史数据）——如实告知没有段落级引用，不假装有 */
+.cite--source-only {
+  border-style: dashed;
+  color: var(--color-fg-silent);
+}
+
+/* ---- L1 连线层：pointer-events:none 保证不阻塞输入 ------------------- */
+
+.l1-layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* ==========================================================================
+   响应式：仅桌面两档 + ≤1024 折叠
+   1280 档只压内边距与行宽，不压排版尺度 ——
+   一旦字号下降，与左栏的字号差收窄，双调性判据会失效。
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  .klipp-col-editorial {
+    inset-block: 0;
+    inset-inline-end: 0;
+  }
+}
+
+/* ==========================================================================
+   冲突裁定屏（S3）
+   --------------------------------------------------------------------------
+   版式照 design/klipp-03-conflict.html，视觉值一律走令牌。
+   三条不可动的约束写在各自的规则上方。
+   ========================================================================== */
+
+.topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 52px;
+  padding-inline: var(--space-6);
+  background: var(--color-bg-panel);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.topbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+.topbar__back:hover {
+  color: var(--color-fg-primary);
+}
+.topbar__spacer {
+  flex: 1;
+}
+.topbar__crumb {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+
+/* 裁定屏是独立全宽页面，不走双栏外壳 —— body 的 overflow:hidden 要放开 */
+body:has(.wrap) {
+  overflow: auto;
+}
+.wrap {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6) var(--space-12);
+}
+
+/* ---- 分歧主题头 ------------------------------------------------------- */
+.hero {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-block-end: var(--space-4);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.hero__body {
+  flex: 1;
+  min-width: 0;
+}
+.hero__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+.hero__topic {
+  margin: 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-h1-size);
+  font-weight: var(--type-r-h1-weight);
+  line-height: var(--type-r-h1-lh);
+  letter-spacing: var(--type-r-h1-ls);
+  color: var(--color-fg-primary);
+}
+.hero__sub {
+  margin: var(--space-2) 0 0;
+  max-width: 760px;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-secondary);
+}
+
+/* ---- 双向并列 ---------------------------------------------------------
+   ★ 1fr 1px 1fr —— 两侧严格等宽 ★
+   一侧更宽就是在暗示哪一侧更重要，而这一屏的全部主张是「不替用户决定」。
+   中缝是独立的网格轨道，不是任一侧的 border。
+   ---------------------------------------------------------------------- */
+.duel {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  margin-block-start: var(--space-6);
+  /* ★ v2：描边用琥珀而非中性灰 ★
+     分歧区是这个产品的诚实度门面 —— 系统承认「这里我判断不了」的地方。
+     用中性描边会让它读作一个普通的对比表格，
+     琥珀描边 + 阴影才能表达「这里有一件事等着你决定」。 */
+  border: var(--border-hairline) solid var(--color-state-conflict-border);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  background: var(--color-bg-panel);
+  box-shadow: var(--shadow-sm);
+}
+.duel__vline {
+  background: var(--color-border-subtle);
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.side__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-subtle);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.side__head-spacer {
+  flex: 1;
+}
+.side__body {
+  flex: 1;
+  padding: var(--space-4);
+}
+/* 两侧的正文用同一套排版 —— 字号或行高不同会让一侧显得更权威 */
+.side__text {
+  margin: 0;
+  max-width: none;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-size);
+  line-height: var(--type-r-body-lh);
+  color: var(--color-fg-body);
+}
+.side__foot {
+  padding: var(--space-3) var(--space-4);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.side__stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+
+.srcpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px var(--space-2);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+a.srcpill:hover {
+  border-color: var(--color-border-interactive);
+  color: var(--color-fg-primary);
+}
+
+/* 可折叠原文引用 */
+.quote-fold {
+  margin-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+  padding-block-start: var(--space-3);
+}
+.quote-fold__btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  letter-spacing: var(--type-r-label-ls);
+  text-transform: uppercase;
+  color: var(--color-fg-muted);
+}
+.quote-fold__btn:hover {
+  color: var(--color-fg-primary);
+}
+.quote-fold__btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.quote-fold__caret {
+  flex: 0 0 auto;
+  transition: transform var(--motion-collapse) var(--ease-standard);
+}
+.quote-fold.is-open .quote-fold__caret {
+  transform: rotate(90deg);
+}
+.quote-fold__panel {
+  display: none;
+  margin-block-start: var(--space-3);
+}
+.quote-fold.is-open .quote-fold__panel {
+  display: block;
+}
+.quote-fold__quote {
+  max-width: none;
+  margin-block: 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-quote-size);
+  line-height: var(--type-r-quote-lh);
+}
+
+/* ---- 为何是真冲突 -----------------------------------------------------
+   不解释就等于让用户凭感觉裁定。用 conflict 色域的 bleed 底 + 描边，
+   与出口区的中性色形成区分：这一块是「读」，下面才是「做」。
+   ---------------------------------------------------------------------- */
+.why {
+  margin-block-start: var(--space-6);
+  padding: var(--space-4);
+  background: var(--color-state-conflict-bleed);
+  border: var(--border-hairline) solid var(--color-state-conflict-border);
+  border-radius: var(--radius-panel);
+}
+.why__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+.why__label {
+  color: var(--color-state-conflict-text);
+}
+.why__text {
+  max-width: none;
+  margin: 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-state-conflict-text);
+}
+
+/* ---- 三个并列出口 -----------------------------------------------------
+   ★ repeat(3, 1fr) —— 三列严格等宽 ★
+   ---------------------------------------------------------------------- */
+.exits {
+  margin-block-start: var(--space-8);
+}
+.exits__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-end: var(--space-3);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.exits__head-spacer {
+  flex: 1;
+}
+.exits__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+}
+.exits__error {
+  margin: var(--space-3) 0 0;
+  color: var(--color-state-error-text);
+  font-size: var(--type-l-summary-size);
+  line-height: var(--type-l-summary-lh);
+}
+
+.exit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-interactive);
+  border-radius: var(--radius-panel);
+  cursor: pointer;
+  text-align: start;
+  transition:
+    background-color var(--motion-hover) var(--ease-standard),
+    border-color var(--motion-hover) var(--ease-standard);
+}
+.exit:hover {
+  background: var(--color-bg-subtle);
+}
+.exit:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.exit:disabled {
+  cursor: default;
+}
+
+/* ★ 推荐项只加描边，不改底色、不改尺寸、不改字号 ★
+   一旦它在视觉上更重，「三个出口权重相等，可任选」就成了假话，
+   用户会把它读成「系统已经替我选好了」。 */
+.exit.is-recommended {
+  border-color: var(--color-state-add-solid);
+  border-width: var(--border-marker);
+}
+/* 正在预览哪个出口：只加极轻的底色提示，不影响权重感知 */
+.exit.is-previewing {
+  background: var(--color-bg-subtle);
+}
+
+.exit__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.exit__name {
+  font-size: var(--type-l-title-size);
+  font-weight: var(--type-l-title-weight);
+  line-height: var(--type-l-title-lh);
+  color: var(--color-fg-primary);
+}
+.exit__desc {
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-secondary);
+}
+/* margin-block-start:auto 把后果推到卡片底部，三张卡片的后果行因此对齐 */
+.exit__effect {
+  margin-block-start: auto;
+  padding-block-start: var(--space-2);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  line-height: 1.6;
+  color: var(--color-fg-muted);
+}
+.exit__pending {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-secondary);
+}
+
+/* 写入预览：所见即所得 —— 点下去写入的就是这里显示的内容 */
+.preview {
+  margin-block-start: var(--space-4);
+  border: var(--border-hairline) solid var(--color-state-add-solid);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+.preview--empty {
+  border-color: var(--color-border-subtle);
+}
+.preview__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-state-add-bleed);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.preview--empty .preview__head {
+  background: var(--color-bg-subtle);
+}
+.preview__head-spacer {
+  flex: 1;
+}
+.preview__body {
+  padding: var(--space-4);
+  background: var(--color-bg-panel);
+}
+.preview__body .e-body {
+  max-width: var(--measure-fullpage);
+}
+
+/* ---- 裁定结果 --------------------------------------------------------- */
+.outcome {
+  margin-block-start: var(--space-4);
+  border: var(--border-hairline) solid var(--color-state-add-solid);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+.outcome__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-state-add-bleed);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.outcome__head-spacer {
+  flex: 1;
+}
+.outcome__body {
+  padding: var(--space-4);
+  background: var(--color-bg-panel);
+}
+.outcome__body .e-body {
+  max-width: var(--measure-fullpage);
+}
+.outcome__facts {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.outcome__facts li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: var(--type-l-summary-size);
+  line-height: var(--type-l-summary-lh);
+  color: var(--color-fg-body);
+}
+.outcome__facts .klipp-label {
+  flex: 0 0 96px;
+}
+.outcome__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+  background: var(--color-bg-panel);
+}
+
+/* ---- 暂不决定（弱化出口）---------------------------------------------
+   弱化不等于隐藏：「还没想清楚」是真实且合理的状态，
+   藏起来会逼用户在没准备好时做决定。
+   ---------------------------------------------------------------------- */
+.defer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.defer__note {
+  flex: 1;
+  max-width: 620px;
+  margin: 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-muted);
+}
+
+/* ---- 待裁定列表 ------------------------------------------------------- */
+.dispute-list {
+  flex: 1;
+  height: 100vh;
+  overflow-y: auto;
+}
+.dlist {
+  margin-block-start: var(--space-6);
+}
+.dcard {
+  display: block;
+  padding: var(--space-4) 0;
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+  transition: background-color var(--motion-hover) var(--ease-standard);
+}
+.dcard:hover {
+  background: var(--color-bg-subtle);
+}
+.dcard:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.dcard__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dcard__spacer {
+  flex: 1;
+}
+.dcard__topic {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-h3-size);
+  font-weight: var(--type-r-h3-weight);
+  line-height: var(--type-r-h3-lh);
+  color: var(--color-fg-primary);
+}
+.dcard__why {
+  margin: var(--space-1) 0 0;
+  max-width: var(--measure-fullpage);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-secondary);
+}
+/* 已裁定项减弱但仍可读 —— 用户需要能回看自己做过的判断 */
+.dcard--resolved .dcard__topic {
+  color: var(--color-fg-secondary);
+}
+
+/* ---- 窄屏降级（≤1280px）----------------------------------------------
+   三列出口在 1280 下每列仅约 330px，出口名折行、说明挤成窄柱。
+   降级为两列 + 推荐项独占整行 —— 独占一行读作「更重」而非「更轻」，
+   三出口的等权关系不被破坏。双向并列改上下堆叠，分隔线由竖转横。
+   ---------------------------------------------------------------------- */
+@media (max-width: 1280px) {
+  .exits__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .exit.is-recommended {
+    grid-column: 1 / -1;
+  }
+
+  .duel {
+    grid-template-columns: 1fr;
+  }
+  .duel__vline {
+    height: 1px;
+  }
+}
+
+/* ==========================================================================
+   知识库全页（S6）
+   --------------------------------------------------------------------------
+   版式照 design/klipp-06-knowledge-base.html，视觉值一律走令牌。
+   ========================================================================== */
+
+/* 232px 锚点导航 + 正文。行宽是「可引用文档质感」的第一变量，
+   窄屏降级时优先保住它（见本节末尾的媒体查询）。 */
+.page {
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  gap: var(--space-12);
+  max-width: 1160px;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6) var(--space-12);
+}
+
+/* ---- 锚点导航（工具侧，故用 utility 尺度）----------------------------- */
+.toc {
+  position: sticky;
+  inset-block-start: calc(52px + var(--space-8));
+  align-self: start;
+  font-family: var(--font-family-utility);
+}
+.toc__label {
+  display: block;
+  margin-block-end: var(--space-3);
+}
+.toc__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px var(--space-2);
+  border-radius: var(--radius-chip);
+  font-size: var(--type-l-summary-size);
+  line-height: var(--type-l-summary-lh);
+  color: var(--color-fg-secondary);
+  border-inline-start: var(--border-marker) solid transparent;
+}
+.toc__link:hover {
+  background: var(--color-bg-subtle);
+}
+.toc__link:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.toc__link.is-active {
+  border-inline-start-color: var(--color-state-add-solid);
+  color: var(--color-fg-primary);
+  font-weight: 500;
+  background: var(--color-bg-subtle);
+}
+.toc__n {
+  margin-inline-start: auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  color: var(--color-fg-silent);
+  font-variant-numeric: tabular-nums;
+}
+.toc__meta {
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.toc__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+  line-height: 1.9;
+}
+.toc__row-k {
+  flex: 1;
+}
+.toc__acts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+
+/* ---- 文档主体（Editorial）-------------------------------------------- */
+.doc {
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  padding: var(--space-12) var(--space-8);
+}
+.doc__head {
+  padding-block-end: var(--space-4);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.doc__titlerow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.doc__titlerow .e-h1 {
+  flex: 1;
+}
+.doc__metarow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+}
+.doc .e-body,
+.doc p {
+  max-width: var(--measure-fullpage);
+}
+.e-body--muted {
+  color: var(--color-fg-muted);
+}
+
+/* ---- 知识块 ---------------------------------------------------------- */
+.kblock {
+  margin-block-end: var(--rhythm-block);
+}
+.kblock__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kblock__head .e-h3 {
+  flex: 1;
+}
+.srcline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-block-start: calc(-1 * var(--space-2));
+}
+.srcline__lbl {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  letter-spacing: var(--type-r-label-ls);
+  text-transform: uppercase;
+  color: var(--color-fg-silent);
+}
+/* 来源已删除：不隐藏引用，如实标注 —— 引用必须诚实 */
+.srcpill--gone {
+  border-style: dashed;
+  color: var(--color-fg-silent);
+}
+/* 无引用的知识块违背产品地基，出现了必须显眼 */
+.srcpill--missing {
+  border-color: var(--color-state-error-border);
+  color: var(--color-state-error-text);
+}
+.callout {
+  background: var(--color-state-add-bleed);
+  border-inline-start: var(--border-marker) solid var(--color-state-add-solid);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
+  margin-block: var(--space-3);
+}
+.callout .e-body {
+  margin-block-end: 0;
+  max-width: none;
+}
+
+/* ---- 分歧与待验证：双向并列，不折叠 ----------------------------------
+   这一段是产品诚实度的门面。用 conflict 色域的描边把它从周围的
+   中性色里提出来 —— 它必须和已确定的知识同等醒目。
+   ---------------------------------------------------------------------- */
+.dispute {
+  border: var(--border-hairline) solid var(--color-state-conflict-border);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  margin-block-end: var(--rhythm-block);
+}
+.dispute__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-state-conflict-bleed);
+  border-block-end: var(--border-hairline) solid var(--color-state-conflict-border);
+}
+.dispute__topic {
+  flex: 1;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-h3-size);
+  font-weight: var(--type-r-h3-weight);
+  line-height: 1.4;
+  color: var(--color-state-conflict-text);
+}
+/* 两侧等宽，中缝独立 1px 轨道 —— 与裁定屏同一约束 */
+.dispute__cols {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+}
+.dispute__col {
+  padding: var(--space-4);
+  min-width: 0;
+}
+.dispute__vline {
+  background: var(--color-border-subtle);
+}
+.dispute__side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+.dispute__foot {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-subtle);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.dispute__cta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+  flex-wrap: wrap;
+}
+.dispute .e-body,
+.dispute .e-quote {
+  max-width: none;
+}
+
+/* ---- 最近更新 -------------------------------------------------------- */
+.upd {
+  display: flex;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.upd__body {
+  flex: 1;
+  min-width: 0;
+}
+.upd__text {
+  margin-block-end: 4px;
+}
+.upd__time {
+  flex: 0 0 auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-silent);
+  padding-block-start: 3px;
+}
+
+/* 静默日志：全站最弱的视觉层级。
+   可见度与「是否需要人的判断」成正比 —— DUPLICATE/IGNORE 不需要，
+   所以它们在这里，而不是在最近更新的主列表里。 */
+.silentlog {
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.silentlog__label {
+  display: block;
+  margin-block-end: var(--space-2);
+  color: var(--color-fg-silent);
+}
+.silentlog__row {
+  display: flex;
+  gap: var(--space-2);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  line-height: 1.9;
+  color: var(--color-fg-silent);
+}
+.silentlog__type {
+  flex: 0 0 76px;
+}
+.silentlog__reason {
+  flex: 1;
+  min-width: 0;
+}
+.silentlog__time {
+  flex: 0 0 auto;
+}
+
+/* ---- 知识库列表 ------------------------------------------------------ */
+.listpage {
+  flex: 1;
+  height: 100vh;
+  overflow-y: auto;
+}
+.kbgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+}
+.kbcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  transition:
+    background-color var(--motion-hover) var(--ease-standard),
+    border-color var(--motion-hover) var(--ease-standard);
+}
+.kbcard:hover {
+  background: var(--color-bg-subtle);
+  border-color: var(--color-border-interactive);
+}
+.kbcard:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.kbcard__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kbcard__name {
+  flex: 1;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-h3-size);
+  font-weight: var(--type-r-h3-weight);
+  line-height: var(--type-r-h3-lh);
+  color: var(--color-fg-primary);
+}
+.kbcard__stats {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.kbcard__stat {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+.kbcard__time {
+  margin-block-start: auto;
+  padding-block-start: var(--space-2);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-silent);
+}
+
+/* ---- 知识库全页窄屏降级 -----------------------------------------------
+   行宽是「可引用文档质感」的第一变量，必须优先保住。
+   232px 导航 + 48px 间距在窄屏会把正文压到行宽下界以下，
+   所以先收窄间距，更窄时才把导航收成静态锚点条。
+   ---------------------------------------------------------------------- */
+@media (max-width: 1280px) {
+  .page {
+    grid-template-columns: 200px 1fr;
+    gap: var(--space-6);
+  }
+  .dispute__cols {
+    grid-template-columns: 1fr;
+  }
+  .dispute__vline {
+    height: 1px;
+  }
+}
+@media (max-width: 1080px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+  .toc {
+    position: static;
+  }
+}
+
+/* ==========================================================================
+   知识库版本对比（S7）
+   --------------------------------------------------------------------------
+   版式照 design/klipp-07-version-diff.html。
+   ★ 单栏内联标注，不是左右分栏 ★ 理由见页面组件头部注释。
+   ========================================================================== */
+
+.vpage {
+  display: grid;
+  grid-template-columns: 288px 1fr;
+  gap: var(--space-8);
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-6) var(--space-6);
+}
+.vpage__foot {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: 0 var(--space-6) var(--space-12);
+}
+
+/* ---- 版本时间轴 ------------------------------------------------------- */
+.tl {
+  position: sticky;
+  inset-block-start: calc(52px + var(--space-6));
+  align-self: start;
+}
+.tl__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-end: var(--space-3);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.tl__spacer {
+  flex: 1;
+}
+
+.ver {
+  display: block;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+  border-inline-start: var(--border-marker) solid transparent;
+  transition: background-color var(--motion-hover) var(--ease-standard);
+}
+.ver:hover {
+  background: var(--color-bg-subtle);
+}
+.ver:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+/* 对比基准用中性强边，当前版用 add 色 —— 两者角色不同，不能同色 */
+.ver.is-base {
+  border-inline-start-color: var(--color-border-strong);
+  background: var(--color-bg-subtle);
+}
+.ver.is-head {
+  border-inline-start-color: var(--color-state-add-solid);
+  background: var(--color-state-add-bleed);
+}
+.ver__top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.ver__no {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-summary-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-primary);
+}
+.ver__chip {
+  height: 15px;
+}
+.ver__spacer {
+  flex: 1;
+}
+.ver__time {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  color: var(--color-fg-silent);
+}
+.ver__sum {
+  display: block;
+  margin-block: 3px;
+  font-size: var(--type-l-summary-size);
+  line-height: var(--type-l-summary-lh);
+  color: var(--color-fg-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ver__counts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.ver__from {
+  display: block;
+  margin-block-start: 3px;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  color: var(--color-fg-silent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cnt {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.cnt--add {
+  color: var(--color-state-enrich-fg);
+}
+.cnt--enrich {
+  color: var(--color-state-enrich-fg);
+  opacity: 0.82;
+}
+.cnt--conflict {
+  color: var(--color-state-conflict-text);
+}
+.cnt--duplicate,
+.cnt--ignore,
+.cnt--items {
+  color: var(--color-fg-silent);
+}
+
+/* ---- diff 主体 -------------------------------------------------------- */
+.diff {
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  min-width: 0;
+}
+.diff__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+  flex-wrap: wrap;
+}
+.diff__pair {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.diff__pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px var(--space-2);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-meta-size);
+  font-weight: 600;
+  color: var(--color-fg-primary);
+}
+.diff__arrow {
+  color: var(--color-icon-silent);
+}
+.diff__head-spacer {
+  flex: 1;
+}
+.diff__legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.lg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  color: var(--color-fg-muted);
+}
+.lg__sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.lg__sw--add {
+  background: var(--color-state-add-bleed);
+  border-inline-start: var(--border-marker) solid var(--color-state-add-solid);
+}
+.lg__sw--rev {
+  background: var(--color-state-conflict-bleed);
+  border-inline-start: var(--border-marker) solid var(--color-state-conflict-border);
+}
+
+.diff__body {
+  padding: var(--space-6);
+  background: var(--color-bg-panel);
+}
+.diff__body .e-body,
+.diff__body p {
+  max-width: var(--measure-fullpage);
+}
+
+/* ---- 折叠的未变更段 ---------------------------------------------------
+   虚线边框把它与实心边框的变更块区分开：
+   虚线读作「这里有东西但不是重点」。
+   ---------------------------------------------------------------------- */
+.fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  margin-block: var(--space-3);
+  background: var(--color-bg-subtle);
+  border: var(--border-hairline) dashed var(--color-border-strong);
+  border-radius: var(--radius-chip);
+  cursor: pointer;
+  text-align: start;
+}
+.fold:hover .fold__t {
+  color: var(--color-fg-muted);
+}
+.fold:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.fold__caret {
+  flex: 0 0 auto;
+  color: var(--color-icon-silent);
+  transition: transform var(--motion-collapse) var(--ease-standard);
+}
+.fold__caret.is-open {
+  transform: rotate(180deg);
+}
+.fold__t {
+  flex: 1;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-silent);
+}
+.fold__list {
+  margin: 0 0 var(--space-3);
+  padding-inline-start: var(--space-6);
+  list-style: none;
+}
+.fold__item {
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: 1.9;
+  color: var(--color-fg-muted);
+}
+.fold__item::before {
+  content: '·';
+  margin-inline-end: var(--space-2);
+  color: var(--color-fg-silent);
+}
+
+/* ---- 变更块 ----------------------------------------------------------- */
+.chb {
+  margin-block-end: var(--rhythm-block);
+  padding-block: var(--space-3);
+}
+.chb__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+.chb__head .e-h3 {
+  flex: 1;
+  margin-block: 0;
+}
+.chb__rename {
+  margin-block: 0 var(--space-2);
+}
+/* 行内 diff 单独一段，与完整正文分开 —— 让「改了哪里」一眼可见 */
+.chb__inline {
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--border-marker) solid var(--color-border-subtle);
+}
+.chb__src {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* ---- 恢复操作栏 ------------------------------------------------------- */
+.restore {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin-block-start: var(--space-6);
+  padding: var(--space-4);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+}
+.restore--done {
+  border-color: var(--color-state-add-solid);
+}
+.restore__body {
+  flex: 1;
+  min-width: 0;
+}
+.restore__t {
+  display: block;
+  font-size: var(--type-l-title-size);
+  font-weight: var(--type-l-title-weight);
+  color: var(--color-fg-primary);
+  margin-block-end: 3px;
+}
+.restore__d {
+  display: block;
+  max-width: 640px;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-muted);
+}
+.restore__preview {
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.restore__facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.restore__facts li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: var(--type-l-summary-size);
+  line-height: var(--type-l-summary-lh);
+  color: var(--color-fg-body);
+}
+.restore__facts .klipp-label {
+  flex: 0 0 92px;
+}
+.restore__error {
+  margin: var(--space-2) 0 0;
+  color: var(--color-state-error-text);
+  font-size: var(--type-l-summary-size);
+}
+
+@media (max-width: 1280px) {
+  .vpage {
+    grid-template-columns: 240px 1fr;
+    gap: var(--space-6);
+  }
+}
+@media (max-width: 1080px) {
+  .vpage {
+    grid-template-columns: 1fr;
+  }
+  .tl {
+    position: static;
+  }
+  .restore {
+    flex-wrap: wrap;
+  }
+}
+
+/* ==========================================================================
+   搜索页
+   ========================================================================== */
+
+.wrap--search {
+  max-width: 860px;
+}
+
+.searchbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+}
+.searchbar:focus-within {
+  border-color: var(--color-border-interactive);
+  box-shadow: var(--ring-focus);
+}
+.searchbar__icon {
+  flex: 0 0 auto;
+  color: var(--color-icon-silent);
+}
+.searchbar__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-title-size);
+  color: var(--color-fg-primary);
+}
+.searchbar__input::placeholder {
+  color: var(--color-fg-silent);
+}
+.searchbar__status {
+  flex: 0 0 auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-silent);
+}
+
+.searchfilters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+.filterchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px var(--space-3);
+  background: none;
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-chip);
+  cursor: pointer;
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+.filterchip:hover {
+  border-color: var(--color-border-interactive);
+  color: var(--color-fg-primary);
+}
+.filterchip:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.filterchip.is-on {
+  border-color: var(--color-border-strong);
+  color: var(--color-fg-primary);
+  background: var(--color-bg-subtle);
+}
+.filterchip__n {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-silent);
+}
+
+/* 检索能力的边界说明。如实告知，不让用户误以为这是语义搜索。 */
+.searchnote {
+  margin-block: var(--space-4) 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-silent);
+}
+.searchempty {
+  margin-block-start: var(--space-6);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-muted);
+}
+.searchempty__hint {
+  margin-block-start: var(--space-2);
+  max-width: 560px;
+  color: var(--color-fg-silent);
+}
+
+.hits {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hit {
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.hit__link {
+  display: block;
+  padding: var(--space-3) var(--space-2);
+  transition: background-color var(--motion-hover) var(--ease-standard);
+}
+.hit__link:hover {
+  background: var(--color-bg-subtle);
+}
+.hit__link:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.hit__top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.hit__spacer {
+  flex: 1;
+}
+/* 三类命中用不同前缀色，但都很轻 —— 类型是次要信息，内容才是主体 */
+.hit__kind {
+  flex: 0 0 auto;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  background: var(--color-bg-subtle);
+  color: var(--color-fg-silent);
+}
+.hit__kind--block {
+  color: var(--color-state-enrich-fg);
+}
+.hit__kind--chunk {
+  color: var(--color-fg-muted);
+}
+.hit__title {
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-size);
+  font-weight: 500;
+  color: var(--color-fg-primary);
+}
+.hit__where {
+  flex: 0 0 auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-silent);
+}
+.hit__snippet {
+  margin: var(--space-1) 0 0;
+  max-width: var(--measure-fullpage);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-secondary);
+}
+.hit__foot {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-block-start: var(--space-1);
+}
+.hit__meta {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-silent);
+}
+/* 段落号：说明这条结果能定位到原文哪一段。
+   取代了原来的相关度分数（100/90/50）—— 那个数字对用户没有意义，
+   且天然显得权威，会被误读成「答案可信度」。 */
+.hit__para {
+  flex: 0 0 auto;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-chip);
+  background: var(--color-bg-subtle);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-muted);
+}
+/* 命中词高亮：底色而非亮黄，避免在文档质感里显得刺眼 */
+.hl {
+  background: var(--color-state-add-bleed);
+  color: var(--color-fg-primary);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+/* ==========================================================================
+   回收站
+   ========================================================================== */
+
+.trash__purged {
+  margin-block-start: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-subtle);
+  border-inline-start: var(--border-marker) solid var(--color-border-strong);
+  font-size: var(--type-l-summary-size);
+  color: var(--color-fg-muted);
+}
+.trash__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-6);
+  padding-block-end: var(--space-3);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.trash__head-spacer {
+  flex: 1;
+}
+.trashlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trash {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.trash__body {
+  flex: 1;
+  min-width: 0;
+}
+.trash__top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.trash__title {
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-size);
+  font-weight: 500;
+  color: var(--color-fg-secondary);
+}
+.trash__sum {
+  margin: var(--space-1) 0 0;
+  max-width: var(--measure-fullpage);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-muted);
+}
+.trash__meta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+  flex-wrap: wrap;
+}
+.trash__metaitem {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-silent);
+}
+.trash__days {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-muted);
+}
+/* ≤7 天用警示色 —— 这时候用户该做决定了 */
+.trash__days--soon {
+  color: var(--color-state-conflict-text);
+}
+.trash__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+.trash__acts--confirm {
+  max-width: 420px;
+  justify-content: flex-end;
+}
+.trash__warn {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-state-conflict-text);
+}
+.trash__error {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-state-error-text);
+}
+
+@media (max-width: 1080px) {
+  .trash {
+    flex-wrap: wrap;
+  }
+}
+
+/* ==========================================================================
+   卡片详情抽屉（S2）＋ 解析失败兜底（S5）
+   --------------------------------------------------------------------------
+   版式照 design/klipp-02-card-detail.html 与 klipp-05-parse-failure.html。
+   ★ 抽屉是全站唯一允许 box-shadow 的地方 ★（见 design tokens）
+   其余所有层级关系一律用 1px 描边与背景色差表达。
+   ========================================================================== */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-scrim);
+  border: 0;
+  padding: 0;
+  background: var(--color-bg-scrim);
+  cursor: pointer;
+}
+
+.drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 720px;
+  max-width: 100vw;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-overlay);
+  box-shadow: var(--shadow-overlay);
+}
+.drawer__head {
+  flex: 0 0 auto;
+  padding: var(--space-4) var(--space-8);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.drawer__topline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+  flex-wrap: wrap;
+}
+.drawer__topline-spacer {
+  flex: 1;
+}
+.drawer__stage {
+  color: var(--color-fg-muted);
+}
+.drawer__close {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-btn);
+  color: var(--color-icon-default);
+  cursor: pointer;
+}
+.drawer__close:hover {
+  background: var(--color-bg-subtle);
+}
+.drawer__close:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.drawer__title {
+  margin: 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-h1-size);
+  font-weight: var(--type-r-h1-weight);
+  line-height: var(--type-r-h1-lh);
+  letter-spacing: var(--type-r-h1-ls);
+  color: var(--color-fg-primary);
+}
+.drawer__urlrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  flex-wrap: wrap;
+}
+.drawer__url {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 420px;
+}
+.drawer__url:hover {
+  color: var(--color-state-enrich-fg);
+}
+.drawer__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-8) var(--space-8);
+}
+.drawer__foot {
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+
+/* ---- 区块 ------------------------------------------------------------- */
+.sec {
+  margin-block-start: var(--space-6);
+}
+.sec__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+  flex-wrap: wrap;
+}
+.sec__spacer {
+  flex: 1;
+}
+.sec__empty {
+  margin-block: var(--space-3) 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-silent);
+}
+
+/* ---- 摘要三级 --------------------------------------------------------- */
+.sum {
+  margin-block-start: var(--space-3);
+}
+.sum__lead {
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-h3-size);
+  font-weight: var(--type-r-h3-weight);
+  line-height: 1.55;
+  color: var(--color-fg-primary);
+  max-width: var(--measure-panel);
+  margin: 0 0 var(--space-3);
+}
+.sum__body {
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-size);
+  line-height: var(--type-r-body-lh);
+  color: var(--color-fg-body);
+  max-width: var(--measure-panel);
+  margin: 0;
+}
+
+/* ---- 干货要点：每条挂原文依据 ----------------------------------------- */
+/* ---- 干货要点 ----------------------------------------------------------
+   ★ v2：从「底线分隔」改为卡片 ★
+   每条要点 + 它的原文依据构成一个可核验单元，
+   底线分隔会让要点和下一条的引文粘在一起，读不出归属。
+   ---------------------------------------------------------------------- */
+.pt {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin-block-end: var(--space-2);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+}
+.pt__n {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-chip);
+  background: var(--color-bg-subtle);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-meta-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-muted);
+}
+.pt__body {
+  flex: 1;
+  min-width: 0;
+}
+.pt__text {
+  margin: 0;
+  max-width: var(--measure-panel);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-body);
+}
+/* 引文有浅底 —— 它是「这句话真的在原文里」的证据，不是装饰性引用 */
+.pt__quote {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-subtle);
+  border-inline-start: var(--border-marker) solid var(--color-border-strong);
+  border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-muted);
+}
+/* 没有原文依据时如实标出 —— 「每条可回原文核验」不能有例外 */
+.cite--none {
+  color: var(--color-state-error-text);
+  border-color: var(--color-state-error-border);
+}
+
+/* ---- 标签三行分组 ----------------------------------------------------- */
+.tagrow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+.tagrow__k {
+  flex: 0 0 92px;
+}
+.tagrow__v {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.tag--strong {
+  font-weight: 500;
+}
+
+/* ---- 快照 ------------------------------------------------------------- */
+.snap {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: var(--space-4);
+  margin-block-start: var(--space-3);
+}
+.snap__thumb {
+  height: 128px;
+  display: grid;
+  place-items: center;
+  gap: 5px;
+  padding: var(--space-2);
+  background: var(--color-bg-subtle);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  color: var(--color-fg-silent);
+  text-align: center;
+}
+.snap__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.snap__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+  min-width: 0;
+}
+.snap__row-k {
+  flex: 0 0 84px;
+}
+
+/* ---- 知识库贡献 ------------------------------------------------------- */
+.contrib {
+  margin-block-start: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+.contrib__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-state-add-bleed);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+  flex-wrap: wrap;
+}
+.contrib__head-spacer {
+  flex: 1;
+}
+/* ★ v2：加左侧判定色条 ★
+   与工作台卡片保持同一套编码 —— 用户在工作台学会了「绿=新增、
+   青=补充、琥珀=冲突」，进到详情页应该继续有效，不该换一套表达。 */
+.contrib__item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + var(--border-marker));
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+  background: var(--color-bg-panel);
+}
+.contrib__item::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--border-marker);
+  background: transparent;
+}
+.contrib__item--add::before { background: var(--color-state-add-marker); }
+.contrib__item--enrich::before { background: var(--color-state-enrich-marker); }
+.contrib__item--conflict::before { background: var(--color-state-conflict-marker); }
+.contrib__item:last-child {
+  border-block-end: 0;
+}
+.contrib__body {
+  flex: 1;
+  min-width: 0;
+}
+.contrib__t {
+  margin: 0 0 3px;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: 1.5;
+  color: var(--color-fg-primary);
+}
+.contrib__go {
+  flex: 0 0 auto;
+}
+/* 静默处理用最弱层级：可见度与「是否需要人的判断」成正比 */
+.contrib__item--silent {
+  background: var(--color-bg-subtle);
+}
+.contrib__silenttype {
+  flex: 0 0 76px;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-silent);
+}
+.contrib__silentreason {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  line-height: 1.7;
+  color: var(--color-fg-silent);
+}
+
+/* ---- 正文段落：要点 ¶N 的锚点落点 ------------------------------------- */
+.chunks {
+  margin-block-start: var(--space-3);
+}
+.chunk {
+  display: flex;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  scroll-margin-block-start: var(--space-6);
+}
+/* 从 ¶N 跳过来时短暂高亮，让「点回原文」有落点反馈 */
+.chunk:target {
+  background: var(--color-state-add-bleed);
+  border-inline-start: var(--border-marker) solid var(--color-state-add-solid);
+  padding-inline-start: var(--space-3);
+  margin-inline-start: calc(-1 * var(--space-3) - var(--border-marker));
+}
+.chunk__n {
+  flex: 0 0 32px;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-silent);
+  padding-block-start: 4px;
+}
+.chunk__text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  max-width: var(--measure-panel);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-secondary);
+}
+
+/* ==========================================================================
+   解析失败区（S5）
+   --------------------------------------------------------------------------
+   ★ 「已保留 vs 未获取」并列是核心 ★
+   这是「每步状态独立，失败不连带丢弃已有数据」在界面上的证明。
+   ========================================================================== */
+
+.fail {
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--color-state-error-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-state-error-bleed);
+}
+.fail__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-end: var(--space-3);
+  border-block-end: var(--border-hairline) solid var(--color-state-error-border);
+  flex-wrap: wrap;
+}
+.fail__code {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  letter-spacing: 0.03em;
+  color: var(--color-state-error-text);
+}
+.fail__desc {
+  margin: var(--space-3) 0 0;
+  max-width: var(--measure-panel);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-body);
+}
+.fail__detail {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  line-height: 1.7;
+  color: var(--color-fg-muted);
+}
+.fail__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  margin-block-start: var(--space-4);
+}
+.fail__col {
+  min-width: 0;
+}
+.fail__list {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fail__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-block: 3px;
+  font-size: var(--type-l-summary-size);
+  line-height: var(--type-l-summary-lh);
+}
+.fail__item::before {
+  flex: 0 0 auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+}
+/* 保留用中性色而非绿色：它不是「成功」，只是「没丢」 */
+.fail__item--kept {
+  color: var(--color-fg-secondary);
+}
+.fail__item--kept::before {
+  content: '已存';
+  color: var(--color-fg-silent);
+}
+.fail__item--lost {
+  color: var(--color-fg-muted);
+}
+.fail__item--lost::before {
+  content: '未取';
+  color: var(--color-state-error-text);
+}
+
+.fail__steps {
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-state-error-border);
+}
+.steps {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: 4px;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-silent);
+}
+.step__label {
+  flex: 0 0 76px;
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+.step__state {
+  flex: 0 0 108px;
+}
+.step--ok .step__state {
+  color: var(--color-state-enrich-fg);
+}
+.step--fail .step__state {
+  color: var(--color-state-error-text);
+}
+.step--running .step__state {
+  color: var(--color-fg-secondary);
+}
+.step__err {
+  color: var(--color-state-error-text);
+}
+.step__ms {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.fail__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+  flex-wrap: wrap;
+}
+.fail__norety {
+  margin: var(--space-4) 0 0;
+  max-width: var(--measure-panel);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-muted);
+}
+.retry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.retry__err {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-state-error-text);
+}
+
+/* ---- 手工粘贴正文 ----------------------------------------------------- */
+.manual {
+  margin-block-start: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  scroll-margin-block-start: var(--space-6);
+}
+.manual--done {
+  border-color: var(--color-state-add-solid);
+}
+.manual__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.manual__desc {
+  margin: var(--space-3) 0 0;
+  max-width: var(--measure-panel);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-body);
+}
+.manual__title {
+  width: 100%;
+  margin-block-start: var(--space-3);
+}
+.manual__area {
+  width: 100%;
+  margin-block-start: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-bg-canvas);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-body);
+  resize: vertical;
+}
+.manual__area:focus-visible {
+  outline: none;
+  border-color: var(--color-border-interactive);
+  box-shadow: var(--ring-focus);
+}
+.manual__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+  flex-wrap: wrap;
+}
+.manual__spacer {
+  flex: 1;
+}
+.manual__count {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-silent);
+}
+.manual__count--short {
+  color: var(--color-state-conflict-text);
+}
+.manual__err {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-state-error-text);
+}
+.manual__note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-silent);
+}
+
+@media (max-width: 780px) {
+  .drawer {
+    width: 100vw;
+  }
+  .fail__cols,
+  .snap {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   低置信度类别确认（S4）
+   --------------------------------------------------------------------------
+   ★ 每个候选都必须带具体理由 ★
+   「62%」不能帮用户做决定，理由才能。所以 .cand__why 占的视觉权重
+   要明显大于百分比 —— 置信度只负责排序。
+   ========================================================================== */
+
+.wrap--classify {
+  max-width: 780px;
+}
+
+.hd {
+  padding-block-end: var(--space-4);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.hd__crumb {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-block-end: var(--space-3);
+  flex-wrap: wrap;
+}
+.hd__back {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+.hd__back:hover {
+  color: var(--color-fg-primary);
+}
+.hd__spacer {
+  flex: 1;
+}
+.hd__title {
+  margin: 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-h1-size);
+  font-weight: var(--type-r-h1-weight);
+  line-height: var(--type-r-h1-lh);
+  letter-spacing: var(--type-r-h1-ls);
+  color: var(--color-fg-primary);
+}
+.hd__sub {
+  margin: var(--space-3) 0 0;
+  max-width: var(--measure-panel);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-muted);
+}
+
+/* ---- 待判断的卡片本体 -------------------------------------------------- */
+.subject {
+  margin-block-start: var(--space-6);
+  padding: var(--space-4);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+}
+.subject__meta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.subject__title {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-h3-size);
+  font-weight: var(--type-r-h3-weight);
+  line-height: var(--type-r-h3-lh);
+  color: var(--color-fg-primary);
+}
+.subject__sum {
+  margin: var(--space-2) 0 0;
+  max-width: var(--measure-panel);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-body);
+}
+.subject__points {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.subject__point {
+  padding-block: 3px;
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--border-marker) solid var(--color-border-subtle);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-secondary);
+}
+
+/* ---- 候选列表 --------------------------------------------------------- */
+.cands {
+  margin-block-start: var(--space-6);
+}
+.cands__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.cands__spacer {
+  flex: 1;
+}
+
+.cand {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4);
+  margin-block-start: var(--space-2);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  cursor: pointer;
+  text-align: start;
+  transition:
+    border-color var(--motion-hover) var(--ease-standard),
+    background-color var(--motion-hover) var(--ease-standard);
+}
+.cand:hover {
+  border-color: var(--color-border-interactive);
+}
+.cand:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+/* 选中用 add 色域的实心左边框 —— 与知识块「本次新增」同一语义色 */
+.cand.is-on {
+  border-color: var(--color-state-add-solid);
+  background: var(--color-state-add-bleed);
+}
+.cand__radio {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-block-start: 3px;
+  display: grid;
+  place-items: center;
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-bg-canvas);
+}
+.cand__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-state-add-solid);
+}
+.cand__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.cand__top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.cand__name {
+  flex: 1;
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-size);
+  font-weight: 500;
+  color: var(--color-fg-primary);
+}
+.cand__stats {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-silent);
+}
+/* ★ 理由是决策依据，视觉权重必须高于百分比 ★ */
+.cand__why {
+  margin-block-start: var(--space-1);
+  max-width: var(--measure-panel);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-body);
+}
+
+.cands__other {
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.cands__chips {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.cands__new {
+  margin-block-start: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline) dashed var(--color-border-strong);
+  border-radius: var(--radius-panel);
+}
+.cands__new.is-on {
+  border-style: solid;
+  border-color: var(--color-state-add-solid);
+  background: var(--color-state-add-bleed);
+}
+.cands__newtoggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: start;
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-title-size);
+  color: var(--color-fg-secondary);
+}
+.cands__newtoggle:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.cands__new .input {
+  width: 100%;
+  margin-block-start: var(--space-3);
+}
+
+/* ---- 底部说明与操作 --------------------------------------------------- */
+.classify__foot {
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.classify__note {
+  margin: 0 0 var(--space-2);
+  max-width: var(--measure-panel);
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-body-sm-size);
+  line-height: var(--type-r-body-sm-lh);
+  color: var(--color-fg-muted);
+}
+.classify__note--quiet {
+  color: var(--color-fg-silent);
+}
+.classify__err {
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-l-summary-size);
+  color: var(--color-state-error-text);
+}
+.classify__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+}
+
+/* ==========================================================================
+   版本历史总览
+   ========================================================================== */
+
+.vlist {
+  margin-block-start: var(--space-6);
+}
+.vrow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  margin-block-end: var(--space-2);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  transition:
+    background-color var(--motion-hover) var(--ease-standard),
+    border-color var(--motion-hover) var(--ease-standard);
+}
+.vrow:hover {
+  background: var(--color-bg-subtle);
+  border-color: var(--color-border-interactive);
+}
+.vrow:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.vrow__body {
+  flex: 1;
+  min-width: 0;
+}
+.vrow__top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.vrow__name {
+  font-family: var(--font-family-editorial);
+  font-size: var(--type-r-h3-size);
+  font-weight: var(--type-r-h3-weight);
+  color: var(--color-fg-primary);
+}
+.vrow__sum {
+  display: block;
+  margin-block-start: var(--space-1);
+  font-size: var(--type-l-summary-size);
+  line-height: var(--type-l-summary-lh);
+  color: var(--color-fg-secondary);
+}
+.vrow__meta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+  flex-wrap: wrap;
+}
+.vrow__time {
+  flex: 0 0 auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-status-size);
+  color: var(--color-fg-silent);
+}
+
+.link {
+  color: var(--color-state-enrich-fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ==========================================================================
+   工作台标题区与指标行（v2 新增）
+   --------------------------------------------------------------------------
+   v1 的左栏直接从输入框开始，没有主标题也没有指标 ——
+   打开页面时既不知道这是什么产品，也看不到「知识库长了多少」，
+   而后者是这个产品最有说服力的数字。
+   ========================================================================== */
+
+.hd__eyebrow {
+  margin-block-end: var(--space-3);
+}
+
+/* 指标胶囊：用 ADD 色域，因为它说的就是「知识变多了」 */
+.pill-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-badge);
+  background: var(--color-state-add-bleed);
+  border: var(--border-hairline) solid var(--color-state-add-border);
+  font-family: var(--font-family-utility);
+  font-size: var(--type-l-meta-size);
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--c-green-700);
+}
+.pill-stat svg {
+  flex: 0 0 auto;
+}
+
+.hd {
+  padding-block-end: var(--space-5);
+}
+.hd__h1 {
+  margin: 0;
+  font-family: var(--font-family-utility);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.022em;
+  color: var(--color-fg-primary);
+}
+.hd__sub {
+  margin: var(--space-2) 0 0;
+  max-width: 56ch;
+  font-size: var(--type-l-summary-size);
+  line-height: 1.65;
+  color: var(--color-fg-muted);
+}
+
+/* ---- 指标行 -----------------------------------------------------------
+   刻意不做成卡片：外面已经是卡片列表了，指标再卡片化会和内容抢层级。
+   一行大数字 + 小标签就够，数字本身是主角。
+   ---------------------------------------------------------------------- */
+.kpirow {
+  display: flex;
+  gap: var(--space-8);
+  padding-block: var(--space-5) var(--space-2);
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+}
+.kpi__n {
+  font-family: var(--font-family-utility);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-fg-primary);
+  font-feature-settings: var(--font-feature-numeric);
+}
+/* 待处理 >0 时用琥珀 —— 它是唯一需要用户动作的指标 */
+.kpi__n.is-warn {
+  color: var(--color-state-conflict-text);
+}
+.kpi__k {
+  margin-block-start: 2px;
+  font-size: var(--type-l-meta-size);
+  line-height: 1.5;
+  color: var(--color-fg-silent);
+}
+
+@media (max-width: 1280px) {
+  .kpirow {
+    gap: var(--space-6);
+  }
+  .hd__h1 {
+    font-size: 23px;
+  }
+}
+
+/* ==========================================================================
+   知识库全页 v2 覆盖
+   --------------------------------------------------------------------------
+   这一页是产品主角屏。令牌层解决了字号与配色，但结构上还差三件事：
+     1. 知识块没有卡片容器 —— 它是本页的主体单元，必须有明确边界
+     2. h2 分节标题不够醒目 —— 长文里找不到章节起点
+     3. 引文块只有一条左边线 —— 引文是这个产品的立足点，该有视觉身份
+   ========================================================================== */
+
+/* ---- 分节标题：加品牌色短标记 ------------------------------------------
+   纯靠字号在长文里不够 —— 滚动时需要一个能被余光捕捉到的锚点。
+   用 3px 品牌色竖条而不是底色块：底色块会和知识块卡片抢层级。
+   ---------------------------------------------------------------------- */
+.doc .e-h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.doc .e-h2::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 3px;
+  align-self: stretch;
+  min-height: 18px;
+  border-radius: 2px;
+  background: var(--color-brand-solid);
+}
+
+/* ---- 知识块：独立卡片 -------------------------------------------------- */
+.kblock {
+  padding: var(--space-5) var(--space-6);
+  margin-block-end: var(--space-4);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-sm);
+}
+/* 本次变化的块用「顶部色带渐隐」而非整片铺底 ——
+   整片浅底会让连续几个新增块糊成一片，渐隐能标出变化又不吞掉正文。 */
+.kblock.block--added {
+  border-color: var(--color-state-add-border);
+  background: linear-gradient(180deg, var(--color-state-add-bleed) 0, var(--color-bg-panel) 84px);
+}
+.kblock.block--enriched {
+  border-color: var(--color-state-enrich-border);
+  background: linear-gradient(180deg, var(--color-state-enrich-bleed) 0, var(--color-bg-panel) 84px);
+}
+.kblock.block--revised {
+  border-color: var(--color-state-conflict-border);
+  background: linear-gradient(180deg, var(--color-state-conflict-bleed) 0, var(--color-bg-panel) 84px);
+}
+.kblock__head {
+  margin-block-end: var(--space-3);
+}
+.kblock .e-h3 {
+  margin-block-start: 0;   /* 卡片自带内距，标题不需要再顶留白 */
+}
+.kblock .e-body {
+  max-width: var(--measure-fullpage);
+}
+
+/* ---- 引文块：给它明确的视觉身份 ----------------------------------------
+   引文是「每条结论可核验」的落点，不是装饰性引用。
+   浅底 + 左侧粗边，读作「这是从原文里搬过来的一段」。
+   ---------------------------------------------------------------------- */
+.doc .e-quote {
+  margin-block: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-subtle);
+  border-inline-start: var(--border-marker) solid var(--color-border-strong);
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  max-width: var(--measure-quote);
+}
+
+/* ---- 来源行：胶囊化，可点性更明确 -------------------------------------- */
+.srcpill {
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-chip);
+  background: var(--color-bg-panel);
+  font-size: var(--type-l-meta-size);
+}
+.srcpill:hover {
+  border-color: var(--color-brand-border);
+  background: var(--color-brand-bleed);
+  color: var(--color-brand-text);
+}
+
+/* ---- 侧栏统计卡 -------------------------------------------------------- */
+.toc__meta {
+  padding: var(--space-4);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+}
+.toc__meta .klipp-num {
+  font-weight: 700;
+  color: var(--color-fg-primary);
+}
+.toc__acts .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ---- 分歧区：诚实度门面，视觉权重最高 ---------------------------------- */
+.dispute {
+  border-color: var(--color-state-conflict-marker);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-sm);
+}
+.dispute__head {
+  border-block-end-color: var(--color-state-conflict-border);
+}
+
+/* ---- 最近更新：条目卡片化 ---------------------------------------------- */
+.upd {
+  padding: var(--space-3) var(--space-4);
+  margin-block-end: var(--space-2);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  border-block-end-width: var(--border-hairline);
+}
+
+/* ==========================================================================
+   知识库全页 v2 · 补充
+   --------------------------------------------------------------------------
+   .kblock__head 之前在 JSX 里用了但没有任何样式 —— 标题与「本次新增」徽章
+   会竖着堆叠。改成基线对齐的一行。
+   ========================================================================== */
+
+.kblock__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-block-end: var(--space-3);
+}
+.kblock__head .e-h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+/* 徽章不参与基线对齐时会被文字挤歪，单独抬一点 */
+.kblock__head .chip {
+  flex: 0 0 auto;
+  position: relative;
+  top: -1px;
+}
+
+/* ---- 来源行 ------------------------------------------------------------ */
+.srcline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-block-start: var(--space-4);
+}
+.srcline__lbl {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  font-weight: var(--type-r-label-weight);
+  letter-spacing: var(--type-r-label-ls);
+  text-transform: uppercase;
+  color: var(--color-fg-silent);
+}
+.srcpill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  color: var(--color-fg-muted);
+  transition:
+    background-color var(--motion-hover) var(--ease-standard),
+    border-color var(--motion-hover) var(--ease-standard);
+}
+/* 快照失效 / 引文缺失：如实标注而不是隐藏 ——
+   「每条结论可核验」意味着核验失败时也要说出来。 */
+.srcpill--gone,
+.srcpill--missing {
+  border-style: dashed;
+  color: var(--color-fg-silent);
+}
+
+/* ---- 类别概览段：与知识块区分开 ---------------------------------------- */
+.e-body--muted {
+  color: var(--color-fg-muted);
+}
+
+/* ---- 补充说明 callout -------------------------------------------------- */
+.callout {
+  margin-block: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-state-enrich-bleed);
+  border-inline-start: var(--border-marker) solid var(--color-state-enrich-solid);
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+}
+.callout .e-body {
+  margin: 0;
+  color: var(--color-fg-body);
+}
+
+/* ---- 顶栏 -------------------------------------------------------------- */
+.topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 58px;
+  padding-inline: var(--space-6);
+  background: color-mix(in srgb, var(--color-bg-panel) 88%, transparent);
+  backdrop-filter: saturate(1.6) blur(10px);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+}
+.topbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--type-l-summary-size);
+  color: var(--color-fg-muted);
+}
+.topbar__back:hover {
+  color: var(--color-fg-primary);
+}
+.topbar__crumb {
+  font-size: var(--type-l-summary-size);
+  color: var(--color-fg-muted);
+}
+.topbar__spacer {
+  flex: 1;
+}
+
+/* ---- 文档头 ------------------------------------------------------------ */
+.doc__titlerow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.doc__titlerow .e-h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.doc__metarow {
+  margin-block-start: var(--space-2);
+}
+.doc__head {
+  padding-block-end: var(--space-5);
+  border-block-end: var(--border-hairline) solid var(--color-border-subtle);
+  margin-block-end: var(--space-6);
+}
+
+/* ---- 最近更新条目 ------------------------------------------------------ */
+.upd {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.upd__body {
+  flex: 1;
+  min-width: 0;
+}
+.upd__text {
+  margin: 0;
+  font-size: var(--type-r-body-sm-size);
+  line-height: 1.6;
+  color: var(--color-fg-body);
+}
+.upd__time {
+  flex: 0 0 auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-silent);
+}
+
+/* ==========================================================================
+   知识库列表卡片 v2
+   --------------------------------------------------------------------------
+   v1 每张卡只有计数（N 条知识 / N 张卡片 / vN），四个库长得一模一样，
+   必须逐个点进去才知道哪个是自己要找的 —— 而且下半屏一大片空白。
+
+   v2 加了两块真实内容：概览摘要（库里本来就有 overview 字段，只是没用）
+   与最新一条知识标题。卡片因此有了高度，空白问题一并解决。
+   ========================================================================== */
+
+.kbcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-bg-panel);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-sm);
+  transition:
+    box-shadow var(--motion-hover) var(--ease-standard),
+    border-color var(--motion-hover) var(--ease-standard);
+}
+.kbcard:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-strong);
+}
+.kbcard__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.kbcard__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -0.014em;
+  color: var(--color-fg-primary);
+}
+
+/* 概览：限 3 行。完整概览在详情页，这里只要让人判断「是不是这个库」 */
+.kbcard__overview {
+  margin: 0;
+  font-size: var(--type-l-summary-size);
+  line-height: 1.65;
+  color: var(--color-fg-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kbcard__latest {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-chip);
+}
+.kbcard__latest-k {
+  flex: 0 0 auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-r-label-size);
+  font-weight: var(--type-r-label-weight);
+  letter-spacing: var(--type-r-label-ls);
+  text-transform: uppercase;
+  color: var(--color-fg-silent);
+}
+.kbcard__latest-v {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-l-meta-size);
+  line-height: 1.5;
+  color: var(--color-fg-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 底栏：计数与时间推到卡片底部，让上面的内容区可以自由伸展 */
+.kbcard__foot {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border-subtle);
+}
+.kbcard__stats {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.kbcard__stat {
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-muted);
+}
+.kbcard__time {
+  flex: 0 0 auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-l-meta-size);
+  color: var(--color-fg-silent);
+}
+
+/* 网格：卡片等高，这样底栏能对齐 */
+.kbgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+/* ==========================================================================
+   diff 页 · ENRICH 的补充说明
+   --------------------------------------------------------------------------
+   ENRICH 的实质变化在 enrichNote 而非正文（正文不动，追加一段说明）。
+   原来 diff 页只渲染正文与 inline diff，而 ENRICH 的 inline 恒为空，
+   于是「这一版补充了什么」在页面上完全看不出来。
+
+   用琥珀色系：绿色已经表示「新增知识块」，补充是对既有块的追加，
+   两者是不同性质的变化，不该共用同一个颜色语义。
+   ========================================================================== */
+
+.chb__note {
+  margin-block-start: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--color-state-conflict-marker);
+  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+  background: var(--color-state-conflict-bleed);
+}
+.chb__note-k {
+  display: block;
+  margin-block-end: var(--space-2);
+  color: var(--color-state-conflict-fg);
+}
+.chb__note-v {
+  margin: 0;
+}
+/* 旧的补充说明：仅在补充被改写时出现，用删除线表示已被取代 */
+.chb__note-prev {
+  margin-block-start: var(--space-2);
+  margin-block-end: 0;
+}
